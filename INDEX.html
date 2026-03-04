@@ -1,0 +1,3115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🇱🇷 LNM — Liberia National Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;800&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+/* ===== DESIGN SYSTEM ===== */
+:root {
+  --void: #020608;
+  --deep: #050d12;
+  --surface: #08151d;
+  --raised: #0c1e28;
+  --border: #0e2535;
+  --border-hi: #1a3d52;
+  --scan: #00e57240;
+  --green: #00e572;
+  --green-dim: #00a851;
+  --green-ghost: #00e57210;
+  --amber: #ff9500;
+  --amber-ghost: #ff950010;
+  --red: #ff2b4e;
+  --red-ghost: #ff2b4e10;
+  --ice: #00c8ff;
+  --ice-ghost: #00c8ff10;
+  --violet: #b060ff;
+  --text-0: #e8f4f8;
+  --text-1: #8ab8c8;
+  --text-2: #3d6678;
+  --text-3: #1e3a4a;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-display: 'Orbitron', monospace;
+  --font-ui: 'Exo 2', sans-serif;
+  --radius: 3px;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--void);
+  color: var(--text-0);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* SCAN LINE EFFECT */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,229,114,0.015) 2px,
+    rgba(0,229,114,0.015) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: var(--void); }
+::-webkit-scrollbar-thumb { background: var(--green-dim); border-radius: 2px; }
+
+/* ===== LAYOUT ===== */
+.app {
+  display: grid;
+  grid-template-rows: 50px 26px 1fr;
+  grid-template-columns: 200px 1fr 280px;
+  height: 100vh;
+  gap: 0;
+}
+
+/* ===== TOPBAR ===== */
+.topbar {
+  grid-column: 1 / -1;
+  background: var(--deep);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  position: relative;
+  z-index: 100;
+}
+
+.topbar::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--green), var(--ice), var(--green), transparent);
+  opacity: 0.4;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-flag { font-size: 20px; }
+
+.logo-text {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--green);
+  letter-spacing: 3px;
+}
+
+.logo-sub {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-2);
+  letter-spacing: 2px;
+  margin-top: 1px;
+}
+
+.topbar-nav {
+  display: flex;
+  gap: 2px;
+}
+
+.nav-item {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-2);
+  padding: 6px 12px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  letter-spacing: 1px;
+  transition: all 0.15s;
+  background: transparent;
+}
+
+.nav-item:hover { color: var(--text-1); border-color: var(--border); }
+.nav-item.active { color: var(--green); border-color: var(--border-hi); background: var(--green-ghost); }
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.live-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--green);
+  letter-spacing: 2px;
+}
+
+.pulse-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulsate 1.4s ease-in-out infinite;
+}
+
+@keyframes pulsate {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.clock {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-1);
+  letter-spacing: 1px;
+}
+
+.risk-badge {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  border: 1px solid;
+}
+
+.risk-badge.medium {
+  color: var(--amber);
+  border-color: var(--amber);
+  background: var(--amber-ghost);
+  text-shadow: 0 0 8px var(--amber);
+}
+
+.risk-badge.high {
+  color: var(--red);
+  border-color: var(--red);
+  background: var(--red-ghost);
+}
+
+/* ===== TICKER ===== */
+.ticker-bar {
+  grid-column: 1 / -1;
+  background: var(--deep);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  position: relative;
+}
+
+.ticker-label {
+  flex-shrink: 0;
+  padding: 0 12px;
+  color: var(--void);
+  background: var(--green);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  letter-spacing: 2px;
+  font-size: 9px;
+  z-index: 2;
+}
+
+.ticker-track { flex: 1; overflow: hidden; }
+
+.ticker-inner {
+  display: inline-flex;
+  gap: 0;
+  white-space: nowrap;
+  animation: ticker-scroll 90s linear infinite;
+}
+
+@keyframes ticker-scroll {
+  from { transform: translateX(100vw); }
+  to { transform: translateX(-100%); }
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-1);
+  padding: 0 24px;
+}
+
+.ticker-item .t-cat { color: var(--green); }
+.ticker-item .t-sep { color: var(--text-3); }
+
+/* ===== LEFT SIDEBAR ===== */
+.sidebar-left {
+  background: var(--deep);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-section {
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+}
+
+.sidebar-section-title {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-3);
+  letter-spacing: 3px;
+  padding: 0 14px 8px;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: all 0.12s;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--text-2);
+  letter-spacing: 0.5px;
+  position: relative;
+}
+
+.menu-item:hover { background: var(--green-ghost); color: var(--text-1); }
+.menu-item.active {
+  background: linear-gradient(90deg, var(--green-ghost), transparent);
+  color: var(--green);
+  border-left: 2px solid var(--green);
+}
+
+.menu-item .m-icon { font-size: 12px; width: 16px; text-align: center; flex-shrink: 0; }
+
+.menu-badge {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: var(--red);
+  color: #fff;
+}
+
+.menu-badge.green { background: var(--green); color: var(--void); }
+.menu-badge.amber { background: var(--amber); color: var(--void); }
+
+/* RISK GAUGE */
+.risk-gauge-wrap {
+  padding: 14px;
+}
+
+.risk-gauge-title {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-3);
+  letter-spacing: 3px;
+  margin-bottom: 10px;
+}
+
+.gauge-ring {
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 10px;
+  position: relative;
+}
+
+.gauge-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+
+.gauge-track { fill: none; stroke: var(--border); stroke-width: 8; }
+.gauge-fill {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke: var(--amber);
+  filter: drop-shadow(0 0 4px var(--amber));
+  stroke-dasharray: 220;
+  stroke-dashoffset: 132;
+  transition: stroke-dashoffset 1s ease;
+}
+
+.gauge-center {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.gauge-number {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--amber);
+  text-shadow: 0 0 12px var(--amber);
+  display: block;
+}
+
+.gauge-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--text-2);
+  letter-spacing: 2px;
+}
+
+.risk-breakdown {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.risk-cell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+}
+
+.rc-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--text-3);
+  letter-spacing: 1px;
+  margin-bottom: 3px;
+}
+
+.rc-val {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.rc-val.low { color: var(--green); }
+.rc-val.medium { color: var(--amber); }
+.rc-val.high { color: var(--red); }
+
+/* SOURCE HEALTH */
+.source-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-2);
+}
+
+.source-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.source-dot.ok { background: var(--green); box-shadow: 0 0 4px var(--green); }
+.source-dot.warn { background: var(--amber); }
+.source-dot.off { background: var(--text-3); }
+
+.source-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-count { color: var(--text-3); font-size: 9px; }
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--void);
+}
+
+/* VIEWS */
+.view { display: none; flex: 1; overflow: hidden; }
+.view.active { display: flex; flex-direction: column; }
+
+/* ===== DASHBOARD VIEW ===== */
+#view-dash {
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#view-dash.active { display: flex; }
+
+.dash-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.dash-stats {
+  grid-column: 1 / -1;
+  background: var(--void);
+  display: flex;
+  gap: 1px;
+}
+
+.stat-box {
+  flex: 1;
+  background: var(--deep);
+  padding: 12px 16px;
+  border-right: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-box::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  height: 2px;
+  width: 100%;
+}
+
+.stat-box.s-blue::after { background: linear-gradient(90deg, var(--ice), transparent); }
+.stat-box.s-green::after { background: linear-gradient(90deg, var(--green), transparent); }
+.stat-box.s-amber::after { background: linear-gradient(90deg, var(--amber), transparent); }
+.stat-box.s-red::after { background: linear-gradient(90deg, var(--red), transparent); }
+.stat-box.s-violet::after { background: linear-gradient(90deg, var(--violet), transparent); }
+
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-3);
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-value.c-blue { color: var(--ice); text-shadow: 0 0 12px var(--ice); }
+.stat-value.c-green { color: var(--green); text-shadow: 0 0 12px var(--green); }
+.stat-value.c-amber { color: var(--amber); text-shadow: 0 0 12px var(--amber); }
+.stat-value.c-red { color: var(--red); text-shadow: 0 0 12px var(--red); }
+.stat-value.c-violet { color: var(--violet); text-shadow: 0 0 12px var(--violet); }
+
+.stat-delta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-2);
+}
+
+.delta-up { color: var(--green); }
+.delta-down { color: var(--red); }
+
+/* PANEL */
+.panel {
+  background: var(--deep);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.panel-title {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-2);
+  letter-spacing: 3px;
+}
+
+.panel-actions { display: flex; gap: 6px; }
+
+.pact-btn {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-3);
+  background: transparent;
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: all 0.12s;
+}
+
+.pact-btn:hover { color: var(--green); border-color: var(--green); }
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 0;
+}
+
+/* NEWS FEED */
+.news-item {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.12s;
+  position: relative;
+}
+
+.news-item::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: transparent;
+  transition: background 0.12s;
+}
+
+.news-item:hover::before { background: var(--green); }
+.news-item:hover { background: var(--green-ghost); }
+
+.news-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+
+.tag {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  letter-spacing: 1px;
+  font-weight: bold;
+}
+
+.tag-politics { background: rgba(176,96,255,0.15); color: var(--violet); border: 1px solid rgba(176,96,255,0.25); }
+.tag-security { background: rgba(255,43,78,0.12); color: var(--red); border: 1px solid rgba(255,43,78,0.25); }
+.tag-economy { background: rgba(0,200,255,0.1); color: var(--ice); border: 1px solid rgba(0,200,255,0.2); }
+.tag-health { background: rgba(0,229,114,0.1); color: var(--green); border: 1px solid rgba(0,229,114,0.2); }
+.tag-disaster { background: rgba(255,149,0,0.12); color: var(--amber); border: 1px solid rgba(255,149,0,0.25); }
+.tag-corruption { background: rgba(255,215,0,0.1); color: #ffd700; border: 1px solid rgba(255,215,0,0.2); }
+.tag-elections { background: rgba(0,229,114,0.12); color: var(--green); border: 1px solid rgba(0,229,114,0.25); }
+
+.risk-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.risk-dot.low { background: var(--green); }
+.risk-dot.medium { background: var(--amber); }
+.risk-dot.high { background: var(--red); box-shadow: 0 0 4px var(--red); }
+.risk-dot.critical { background: var(--red); animation: pulsate 0.8s infinite; }
+
+.news-source { font-family: var(--font-mono); font-size: 9px; color: var(--ice); }
+.news-time { font-family: var(--font-mono); font-size: 9px; color: var(--text-3); margin-left: auto; }
+
+.news-title {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-0);
+  line-height: 1.4;
+  margin-bottom: 4px;
+}
+
+.news-summary {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+/* CHART PANEL */
+.chart-wrap { padding: 12px 14px; flex: 1; position: relative; }
+
+/* ===== MAP VIEW ===== */
+#view-map { overflow: hidden; display: none; position: relative; }
+#view-map.active { display: block !important; }
+#lnm-map { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
+
+.map-overlay {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  padding: 10px 14px;
+  pointer-events: none;
+  z-index: 800;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.map-legend {
+  background: rgba(5,13,18,0.92);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  pointer-events: all;
+}
+
+.legend-title {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-2);
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-2);
+  padding: 2px 0;
+}
+
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.map-filter-bar {
+  background: rgba(5,13,18,0.92);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius);
+  padding: 8px;
+  pointer-events: all;
+  display: flex;
+  gap: 4px;
+}
+
+.filter-btn {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: all 0.12s;
+  letter-spacing: 1px;
+}
+
+.filter-btn.active { color: var(--green); border-color: var(--green); background: var(--green-ghost); }
+
+/* ===== ALERTS VIEW ===== */
+.alerts-layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  flex: 1;
+  gap: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.alert-card {
+  margin: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+}
+
+.alert-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.alert-card.critical::before { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.alert-card.high::before { background: var(--amber); }
+.alert-card.medium::before { background: var(--ice); }
+.alert-card.low::before { background: var(--green); }
+
+.alert-card:hover { border-color: var(--border-hi); background: var(--raised); }
+
+.alert-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.alert-level {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+}
+
+.alert-level.critical { color: var(--red); background: var(--red-ghost); border: 1px solid var(--red); }
+.alert-level.high { color: var(--amber); background: var(--amber-ghost); border: 1px solid var(--amber); }
+.alert-level.medium { color: var(--ice); background: var(--ice-ghost); border: 1px solid var(--ice); }
+.alert-level.low { color: var(--green); background: var(--green-ghost); border: 1px solid var(--green); }
+
+.alert-time { font-family: var(--font-mono); font-size: 9px; color: var(--text-3); margin-left: auto; }
+.alert-title { font-family: var(--font-ui); font-size: 12px; font-weight: 600; color: var(--text-0); margin-bottom: 4px; }
+.alert-desc { font-family: var(--font-ui); font-size: 10px; color: var(--text-2); line-height: 1.5; }
+
+/* ALERT RULES PANEL */
+.rule-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.rule-keyword { color: var(--green); flex: 1; }
+.rule-level { font-size: 9px; padding: 2px 6px; border-radius: 2px; }
+.rule-level.critical { color: var(--red); border: 1px solid var(--red); }
+.rule-level.high { color: var(--amber); border: 1px solid var(--amber); }
+.rule-level.medium { color: var(--ice); border: 1px solid var(--ice); }
+.rule-toggle { color: var(--text-3); cursor: pointer; }
+.rule-toggle:hover { color: var(--red); }
+
+/* ===== ANALYTICS VIEW ===== */
+.analytics-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  flex: 1;
+  gap: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+/* ===== BRIEF VIEW ===== */
+.brief-layout {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  flex: 1;
+  gap: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.brief-content {
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.brief-header {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brief-classification {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-3);
+  letter-spacing: 3px;
+  margin-bottom: 6px;
+}
+
+.brief-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-0);
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+
+.brief-date { font-family: var(--font-mono); font-size: 11px; color: var(--green); }
+
+.brief-section { margin-bottom: 20px; }
+
+.brief-section-title {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--green);
+  letter-spacing: 3px;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--green-ghost);
+}
+
+.brief-text {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-1);
+  line-height: 1.8;
+}
+
+.brief-highlight {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--amber);
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  margin: 10px 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-1);
+  line-height: 1.7;
+}
+
+.risk-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.rm-cell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  text-align: center;
+}
+
+.rm-domain { font-family: var(--font-mono); font-size: 8px; color: var(--text-3); letter-spacing: 2px; margin-bottom: 4px; }
+.rm-level { font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 2px; }
+.rm-level.low { color: var(--green); }
+.rm-level.medium { color: var(--amber); }
+.rm-level.high { color: var(--red); }
+
+/* ===== AI CHAT PANEL ===== */
+.ai-panel {
+  background: var(--deep);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ai-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.ai-title {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--green);
+  letter-spacing: 3px;
+  margin-bottom: 2px;
+}
+
+.ai-subtitle { font-family: var(--font-mono); font-size: 9px; color: var(--text-3); }
+
+.ai-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-msg {
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1.5;
+  max-width: 95%;
+}
+
+.ai-msg.system {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  align-self: flex-start;
+}
+
+.ai-msg.user {
+  background: var(--green-ghost);
+  border: 1px solid var(--green-dim);
+  color: var(--text-0);
+  align-self: flex-end;
+}
+
+.ai-msg.assistant {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+  align-self: flex-start;
+}
+
+.ai-msg-role {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 2px;
+  margin-bottom: 3px;
+}
+
+.ai-msg.assistant .ai-msg-role { color: var(--green); }
+.ai-msg.user .ai-msg-role { color: var(--ice); }
+
+.ai-input-area {
+  padding: 10px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.ai-input-row { display: flex; gap: 6px; }
+
+.ai-input {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-0);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  outline: none;
+  transition: border-color 0.12s;
+}
+
+.ai-input:focus { border-color: var(--green); }
+
+.ai-send {
+  background: var(--green-ghost);
+  border: 1px solid var(--green);
+  color: var(--green);
+  padding: 8px 14px;
+  cursor: pointer;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  transition: all 0.12s;
+}
+
+.ai-send:hover { background: var(--green); color: var(--void); }
+
+.ai-quick-cmds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.quick-cmd {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.quick-cmd:hover { color: var(--green); border-color: var(--green); }
+
+/* ===== RIGHT SIDEBAR ===== */
+.sidebar-right {
+  background: var(--deep);
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* TRENDING */
+.trend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.trend-item:hover { background: var(--green-ghost); }
+.trend-rank { font-family: var(--font-display); font-size: 10px; font-weight: 800; color: var(--text-3); width: 16px; }
+.trend-name { flex: 1; font-family: var(--font-ui); font-size: 11px; color: var(--text-1); }
+.trend-count { font-family: var(--font-mono); font-size: 9px; color: var(--text-3); }
+.trend-change { font-family: var(--font-mono); font-size: 9px; }
+.trend-up { color: var(--green); }
+.trend-down { color: var(--red); }
+
+/* SENTIMENT BARS */
+.sentiment-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+}
+
+.sent-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-2); width: 60px; }
+.sent-bar-wrap { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.sent-bar { height: 100%; border-radius: 2px; transition: width 1s ease; }
+.sent-pct { font-family: var(--font-mono); font-size: 9px; color: var(--text-2); width: 30px; text-align: right; }
+
+/* WATCHLIST */
+.watch-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.watch-keyword { font-family: var(--font-mono); font-size: 10px; color: var(--green); flex: 1; }
+.watch-hits { font-family: var(--font-mono); font-size: 9px; color: var(--text-3); }
+.watch-level { font-size: 8px; font-family: var(--font-mono); padding: 1px 5px; border-radius: 2px; }
+.watch-level.critical { color: var(--red); border: 1px solid var(--red); }
+.watch-level.high { color: var(--amber); border: 1px solid var(--amber); }
+.watch-level.medium { color: var(--ice); border: 1px solid var(--ice); }
+
+/* ===== VIBER VIEW ===== */
+.viber-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  flex: 1;
+  gap: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.phone-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--void);
+}
+
+.phone-frame {
+  width: 280px;
+  background: #1a1a2e;
+  border-radius: 24px;
+  border: 2px solid #2a2a4e;
+  overflow: hidden;
+  box-shadow: 0 0 40px rgba(115,0,220,0.2);
+}
+
+.phone-topbar {
+  background: #7360f2;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.phone-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.phone-name {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: #fff;
+  font-weight: 600;
+}
+
+.phone-status { font-family: var(--font-mono); font-size: 9px; color: rgba(255,255,255,0.6); }
+
+.phone-messages {
+  padding: 12px;
+  min-height: 340px;
+  max-height: 340px;
+  overflow-y: auto;
+  background: #0f0f1e;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.phone-msg {
+  padding: 8px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  line-height: 1.5;
+  max-width: 85%;
+}
+
+.phone-msg.bot {
+  background: #2a2a4e;
+  color: #dde;
+  align-self: flex-start;
+  border-bottom-left-radius: 3px;
+}
+
+.phone-msg.user {
+  background: #7360f2;
+  color: #fff;
+  align-self: flex-end;
+  border-bottom-right-radius: 3px;
+  text-align: right;
+}
+
+.phone-input-row {
+  background: #1a1a2e;
+  padding: 8px;
+  display: flex;
+  gap: 6px;
+  border-top: 1px solid #2a2a4e;
+}
+
+.phone-input {
+  flex: 1;
+  background: #2a2a4e;
+  border: none;
+  color: #dde;
+  font-size: 11px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  outline: none;
+  font-family: var(--font-ui);
+}
+
+.phone-send {
+  background: #7360f2;
+  border: none;
+  color: #fff;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===== ADMIN VIEW ===== */
+.admin-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr;
+  flex: 1;
+  gap: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 9000;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal-box {
+  background: var(--deep);
+  border: 1px solid var(--border-hi);
+  border-radius: 4px;
+  width: 520px;
+  max-width: 90vw;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 0 40px rgba(0,0,0,0.6), 0 0 20px rgba(0,229,114,0.05);
+}
+
+.modal-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+  letter-spacing: 2px;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text-3);
+  font-size: 16px;
+  cursor: pointer;
+  transition: color 0.12s;
+  line-height: 1;
+}
+.modal-close:hover { color: var(--red); }
+
+.modal-body { padding: 20px; }
+
+/* FORMS */
+.form-group { margin-bottom: 14px; }
+
+.form-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-3);
+  letter-spacing: 2px;
+  margin-bottom: 5px;
+}
+
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-0);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  outline: none;
+  transition: border-color 0.12s;
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--green);
+}
+
+.form-textarea { resize: vertical; min-height: 80px; }
+
+.form-row { display: flex; gap: 10px; }
+.form-row .form-group { flex: 1; }
+
+.btn {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  padding: 8px 18px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1px solid;
+}
+
+.btn-primary { background: var(--green-ghost); border-color: var(--green); color: var(--green); }
+.btn-primary:hover { background: var(--green); color: var(--void); }
+.btn-danger { background: var(--red-ghost); border-color: var(--red); color: var(--red); }
+.btn-danger:hover { background: var(--red); color: #fff; }
+.btn-ghost { background: transparent; border-color: var(--border); color: var(--text-2); }
+.btn-ghost:hover { border-color: var(--text-2); color: var(--text-0); }
+
+/* NOTIFY */
+.notify-toast {
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  z-index: 9998;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toast {
+  background: var(--deep);
+  border: 1px solid var(--border-hi);
+  border-left: 3px solid var(--green);
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  max-width: 300px;
+  animation: toast-in 0.25s ease;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-1);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+
+.toast.alert { border-left-color: var(--red); }
+.toast.warn { border-left-color: var(--amber); }
+
+@keyframes toast-in {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* TIMELINE */
+.timeline-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tl-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 3px;
+}
+
+.tl-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.tl-line { width: 1px; flex: 1; background: var(--border); margin-top: 4px; }
+
+.tl-content { flex: 1; }
+.tl-time { font-family: var(--font-mono); font-size: 9px; color: var(--text-3); margin-bottom: 3px; }
+.tl-title { font-family: var(--font-ui); font-size: 11px; color: var(--text-0); margin-bottom: 3px; font-weight: 600; }
+.tl-desc { font-family: var(--font-ui); font-size: 10px; color: var(--text-2); line-height: 1.5; }
+
+/* UTIL */
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.text-green { color: var(--green); }
+.text-amber { color: var(--amber); }
+.text-red { color: var(--red); }
+.text-ice { color: var(--ice); }
+.gap-8 { gap: 8px; }
+.mono { font-family: var(--font-mono); }
+.mt-8 { margin-top: 8px; }
+
+/* COUNTY TABLE */
+.county-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.county-name { font-family: var(--font-mono); font-size: 10px; color: var(--text-2); width: 100px; }
+.county-bar-wrap { flex: 1; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.county-bar { height: 100%; border-radius: 2px; }
+.county-score { font-family: var(--font-display); font-size: 10px; font-weight: 600; width: 30px; text-align: right; }
+
+
+
+/* Leaflet dark popup */
+.leaflet-popup-content-wrapper {
+  background: var(--deep) !important;
+  border: 1px solid var(--border-hi) !important;
+  border-radius: 3px !important;
+  color: var(--text-0) !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.6) !important;
+}
+.leaflet-popup-tip { background: var(--deep) !important; }
+
+/* Leaflet tooltip dark theme */
+.lnm-tooltip {
+  background: #050d12 !important;
+  border: 1px solid #1a3d52 !important;
+  border-radius: 3px !important;
+  color: #8ab8c8 !important;
+  font-family: 'Share Tech Mono', monospace !important;
+  font-size: 11px !important;
+  padding: 6px 10px !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.6) !important;
+  white-space: nowrap;
+}
+.lnm-tooltip::before { display:none !important; }
+.leaflet-tooltip-left.lnm-tooltip::before,
+.leaflet-tooltip-right.lnm-tooltip::before { display:none !important; }
+.county-label-icon { background: transparent !important; border: none !important; }
+
+.map-popup-title { font-family: var(--font-display); font-size: 11px; font-weight: 600; color: var(--green); margin-bottom: 4px; letter-spacing: 1px; }
+.map-popup-desc { font-family: var(--font-ui); font-size: 10px; color: var(--text-1); }
+.map-popup-county { font-family: var(--font-mono); font-size: 9px; color: var(--text-3); margin-top: 4px; }
+
+</style>
+</head>
+<body>
+
+<!-- NOTIFY TOASTS -->
+<div class="notify-toast" id="toasts"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">DETAIL</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="mainApp">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">
+      <span class="logo-flag">🇱🇷</span>
+      <div>
+        <div class="logo-text">LNM</div>
+        <div class="logo-sub">NATIONAL MONITOR</div>
+      </div>
+    </div>
+    <nav class="topbar-nav">
+      <button class="nav-item active" onclick="goto('dash',this)">DASHBOARD</button>
+      <button class="nav-item" onclick="goto('news',this)">NEWS FEED</button>
+      <button class="nav-item" onclick="goto('map',this)">INTEL MAP</button>
+      <button class="nav-item" onclick="goto('alerts',this)">ALERTS</button>
+      <button class="nav-item" onclick="goto('analytics',this)">ANALYTICS</button>
+      <button class="nav-item" onclick="goto('viber',this)">VIBER BOT</button>
+      <button class="nav-item" onclick="goto('admin',this)">ADMIN</button>
+      <button class="nav-item" onclick="goto('brief',this)">DAILY BRIEF</button>
+    </nav>
+    <div class="topbar-right">
+      <div class="live-indicator">
+        <div class="pulse-dot"></div>
+        LIVE
+      </div>
+      <div class="clock" id="clock">--:--:-- UTC</div>
+      <div class="risk-badge medium" id="globalRiskBadge">RISK: MEDIUM</div>
+    </div>
+  </div>
+
+  <!-- TICKER -->
+  <div class="ticker-bar">
+    <div class="ticker-label">⚡ INTEL</div>
+    <div class="ticker-track">
+      <div class="ticker-inner" id="tickerInner"></div>
+    </div>
+  </div>
+
+  <!-- LEFT SIDEBAR -->
+  <div class="sidebar-left">
+    <!-- Risk Gauge -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">NATIONAL RISK INDEX</div>
+      <div class="risk-gauge-wrap">
+        <div class="gauge-ring">
+          <svg class="gauge-svg" viewBox="0 0 100 100">
+            <circle class="gauge-track" cx="50" cy="50" r="36"/>
+            <circle class="gauge-fill" cx="50" cy="50" r="36" id="gaugeFill"/>
+          </svg>
+          <div class="gauge-center">
+            <span class="gauge-number" id="gaugeNum">42</span>
+            <span class="gauge-label">/ 100</span>
+          </div>
+        </div>
+        <div class="risk-breakdown">
+          <div class="risk-cell"><div class="rc-label">SECURITY</div><div class="rc-val medium" id="rc-security">MED</div></div>
+          <div class="risk-cell"><div class="rc-label">POLITICAL</div><div class="rc-val low" id="rc-political">LOW</div></div>
+          <div class="risk-cell"><div class="rc-label">ECONOMIC</div><div class="rc-val high" id="rc-economic">HIGH</div></div>
+          <div class="risk-cell"><div class="rc-label">DISASTER</div><div class="rc-val medium" id="rc-disaster">MED</div></div>
+          <div class="risk-cell"><div class="rc-label">HEALTH</div><div class="rc-val low" id="rc-health">LOW</div></div>
+          <div class="risk-cell"><div class="rc-label">SOCIAL</div><div class="rc-val medium" id="rc-social">MED</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">MODULES</div>
+      <div class="menu-item active" onclick="goto('dash', null, this)"><span class="m-icon">◈</span>Dashboard</div>
+      <div class="menu-item" onclick="goto('news', null, this)"><span class="m-icon">◉</span>News Feed <span class="menu-badge green">12</span></div>
+      <div class="menu-item" onclick="goto('map', null, this)"><span class="m-icon">◎</span>Intel Map</div>
+      <div class="menu-item" onclick="goto('alerts', null, this)"><span class="m-icon">⚠</span>Alerts <span class="menu-badge">3</span></div>
+      <div class="menu-item" onclick="goto('analytics', null, this)"><span class="m-icon">◑</span>Analytics</div>
+      <div class="menu-item" onclick="goto('viber', null, this)"><span class="m-icon">◈</span>Viber Bot</div>
+      <div class="menu-item" onclick="goto('timeline', null, this)"><span class="m-icon">◷</span>Timeline</div>
+    </div>
+
+    <!-- Source Health -->
+    <div class="sidebar-section" style="flex:1">
+      <div class="sidebar-section-title">SOURCE HEALTH</div>
+      <div id="sourceHealth"></div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+
+    <!-- DASHBOARD -->
+    <div class="view" id="view-dash">
+      <div class="dash-stats" id="dashStats">
+        <div class="stat-box s-blue">
+          <div class="stat-label">ARTICLES TODAY</div>
+          <div class="stat-value c-blue">847</div>
+          <div class="stat-delta"><span class="delta-up">↑12%</span> from yesterday</div>
+        </div>
+        <div class="stat-box s-red">
+          <div class="stat-label">ACTIVE ALERTS</div>
+          <div class="stat-value c-red" id="s-alerts">3</div>
+          <div class="stat-delta"><span class="delta-up">↑2</span> in last hour</div>
+        </div>
+        <div class="stat-box s-amber">
+          <div class="stat-label">RISK SCORE</div>
+          <div class="stat-value c-amber">42</div>
+          <div class="stat-delta"><span class="delta-up">↑4</span> pts since 06:00</div>
+        </div>
+        <div class="stat-box s-green">
+          <div class="stat-label">SENTIMENT +VE</div>
+          <div class="stat-value c-green">61%</div>
+          <div class="stat-delta"><span class="delta-up">↑3%</span> this week</div>
+        </div>
+        <div class="stat-box s-violet">
+          <div class="stat-label">VIBER SUBS</div>
+          <div class="stat-value c-violet">1,247</div>
+          <div class="stat-delta"><span class="delta-up">+18</span> today</div>
+        </div>
+      </div>
+      <div class="dash-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">◉ BREAKING INTELLIGENCE FEED</div>
+            <div class="panel-actions">
+              <button class="pact-btn" onclick="refreshFeed()">↺ REFRESH</button>
+            </div>
+          </div>
+          <div class="panel-body" id="dashNewsFeed"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">◑ TOPIC DISTRIBUTION</div>
+          </div>
+          <div class="panel-body chart-wrap">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NEWS FEED VIEW -->
+    <div class="view" id="view-news">
+      <div class="panel" style="flex:1;border-radius:0;border:none">
+        <div class="panel-head">
+          <div class="panel-title">◉ ALL INTELLIGENCE ARTICLES</div>
+          <div class="panel-actions">
+            <select class="pact-btn" id="filterCat" onchange="filterNews()" style="padding:3px 6px">
+              <option value="">ALL CATEGORIES</option>
+              <option>Politics</option><option>Security</option><option>Economy</option>
+              <option>Health</option><option>Disaster</option><option>Corruption</option><option>Elections</option>
+            </select>
+            <select class="pact-btn" id="filterRisk" onchange="filterNews()" style="padding:3px 6px">
+              <option value="">ALL RISKS</option>
+              <option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option>
+            </select>
+            <input class="pact-btn" id="filterSearch" placeholder="SEARCH…" oninput="filterNews()" style="width:140px;padding:3px 8px;outline:none">
+          </div>
+        </div>
+        <div class="panel-body" id="newsAllFeed"></div>
+      </div>
+    </div>
+
+    <!-- MAP VIEW -->
+    <div class="view" id="view-map">
+      <div id="lnm-map" style="width:100%;height:100%"></div>
+      <div class="map-overlay">
+        <div class="map-legend">
+          <div class="legend-title">INTELLIGENCE LAYERS</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ff2b4e"></div>Security Incident</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ff9500"></div>Disaster / Emergency</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#b060ff"></div>Political Event</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#00c8ff"></div>Economic Activity</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#00e572"></div>Health Alert</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ffd700"></div>Corruption</div>
+        </div>
+        <div class="map-filter-bar">
+          <button class="filter-btn active" onclick="mapFilter('all',this)">ALL</button>
+          <button class="filter-btn" onclick="mapFilter('security',this)">SECURITY</button>
+          <button class="filter-btn" onclick="mapFilter('political',this)">POLITICAL</button>
+          <button class="filter-btn" onclick="mapFilter('disaster',this)">DISASTER</button>
+          <button class="filter-btn" onclick="mapFilter('economic',this)">ECONOMIC</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS VIEW -->
+    <div class="view" id="view-alerts">
+      <div class="alerts-layout">
+        <div class="panel" style="border-radius:0;border:none">
+          <div class="panel-head">
+            <div class="panel-title">⚠ ACTIVE INTELLIGENCE ALERTS</div>
+            <div class="panel-actions">
+              <button class="pact-btn" onclick="clearAllAlerts()">CLEAR ALL</button>
+              <button class="pact-btn" onclick="openModal('newAlert')">+ NEW RULE</button>
+            </div>
+          </div>
+          <div class="panel-body" id="alertsMain"></div>
+        </div>
+        <div class="panel" style="border-radius:0;border:none;border-left:1px solid var(--border)">
+          <div class="panel-head">
+            <div class="panel-title">⚙ ALERT RULES ENGINE</div>
+          </div>
+          <div class="panel-body">
+            <div style="padding:8px 12px;font-family:var(--font-mono);font-size:9px;color:var(--text-3);letter-spacing:1px">IF KEYWORD DETECTED → TRIGGER ALERT</div>
+            <div id="alertRules"></div>
+            <div style="padding:12px;border-top:1px solid var(--border);margin-top:8px">
+              <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-3);margin-bottom:8px;letter-spacing:2px">NOTIFICATION CHANNELS</div>
+              <div id="notifChannels"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS VIEW -->
+    <div class="view" id="view-analytics">
+      <div class="analytics-layout">
+        <div class="panel" style="border-radius:0;border:none">
+          <div class="panel-head"><div class="panel-title">📈 NEWS VOLUME — 30 DAYS</div></div>
+          <div class="chart-wrap"><canvas id="volumeChart"></canvas></div>
+        </div>
+        <div class="panel" style="border-radius:0;border:none">
+          <div class="panel-head"><div class="panel-title">📊 RISK TREND — 14 DAYS</div></div>
+          <div class="chart-wrap"><canvas id="riskTrendChart"></canvas></div>
+        </div>
+        <div class="panel" style="border-radius:0;border:none">
+          <div class="panel-head"><div class="panel-title">💬 SENTIMENT ANALYSIS</div></div>
+          <div class="chart-wrap"><canvas id="sentimentChart"></canvas></div>
+        </div>
+        <div class="panel" style="border-radius:0;border:none">
+          <div class="panel-head"><div class="panel-title">🏷 SOURCE PERFORMANCE</div></div>
+          <div class="chart-wrap"><canvas id="sourceChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIBER VIEW -->
+    <div class="view" id="view-viber">
+      <div class="viber-layout">
+        <div class="panel" style="border-radius:0;border:none">
+          <div class="panel-head">
+            <div class="panel-title">📱 VIBER BOT CONFIGURATION</div>
+            <button class="pact-btn" onclick="openModal('viberBroadcast')">📢 BROADCAST</button>
+          </div>
+          <div class="panel-body">
+            <div style="padding:0 14px">
+              <div class="form-group mt-8">
+                <label class="form-label">VIBER BOT TOKEN</label>
+                <input class="form-input" value="your-viber-bot-token-here" id="viberToken">
+              </div>
+              <div class="form-group">
+                <label class="form-label">WEBHOOK URL</label>
+                <input class="form-input" value="https://lnm.lr/api/viber/webhook" readonly>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">STATUS</label>
+                  <div style="padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-mono);font-size:10px;color:var(--green)">● ONLINE — 1,247 SUBSCRIBERS</div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">ALERTS SENT TODAY</label>
+                  <div style="padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-display);font-size:14px;color:var(--amber)">28</div>
+                </div>
+              </div>
+              <div style="margin-bottom:16px">
+                <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-3);letter-spacing:2px;margin-bottom:8px">BOT COMMAND RESPONSES</div>
+                <div id="viberCommands"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="phone-wrap">
+          <div class="phone-frame">
+            <div class="phone-topbar">
+              <div class="phone-avatar">🇱🇷</div>
+              <div>
+                <div class="phone-name">LNM Liberia Bot</div>
+                <div class="phone-status">● Online · 1,247 members</div>
+              </div>
+            </div>
+            <div class="phone-messages" id="phoneChat">
+              <div class="phone-msg bot">🤖 Welcome to <b>LNM Liberia Bot</b>!<br><br>Send a command:<br>📰 <b>news</b><br>🔒 <b>security</b><br>💰 <b>economy</b><br>🚨 <b>alerts</b><br>🏥 <b>health</b><br>📊 <b>risk</b></div>
+            </div>
+            <div class="phone-input-row">
+              <input class="phone-input" id="phoneInput" placeholder="Type a command…" onkeypress="if(event.key==='Enter')viberSend()">
+              <button class="phone-send" onclick="viberSend()">▶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN VIEW -->
+    <div class="view" id="view-admin">
+      <div class="admin-layout">
+        <div class="panel" style="grid-column:1/-1;border-radius:0;border:none;border-bottom:1px solid var(--border);max-height:52px;flex-shrink:0">
+          <div class="panel-head" style="border:none">
+            <div class="panel-title">⚙ ADMIN INTELLIGENCE PANEL</div>
+            <div class="panel-actions">
+              <button class="pact-btn" onclick="openModal('addSource')">+ ADD SOURCE</button>
+              <button class="pact-btn" onclick="openModal('addPolitician')">+ POLITICIAN</button>
+              <button class="pact-btn" onclick="showFlash('Cache cleared. Ingestion restarting…','warn')">↺ FORCE INGEST</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="border-radius:0;border:none">
+          <div class="panel-head"><div class="panel-title">🔌 SOURCE MANAGEMENT</div></div>
+          <div class="panel-body" id="adminSources"></div>
+        </div>
+        <div class="panel" style="border-radius:0;border:none;border-left:1px solid var(--border)">
+          <div class="panel-head"><div class="panel-title">👁 POLITICIAN TRACKER</div></div>
+          <div class="panel-body" id="adminPoliticians"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIMELINE VIEW -->
+    <div class="view" id="view-timeline">
+      <div class="panel" style="flex:1;border-radius:0;border:none">
+        <div class="panel-head">
+          <div class="panel-title">◷ INTELLIGENCE TIMELINE REPLAY</div>
+          <div class="panel-actions">
+            <button class="pact-btn">FILTER</button>
+            <button class="pact-btn">EXPORT</button>
+          </div>
+        </div>
+        <div class="panel-body" id="timelineList"></div>
+      </div>
+    </div>
+
+    <!-- DAILY BRIEF VIEW -->
+    <div class="view" id="view-brief">
+      <div class="brief-layout">
+        <div class="brief-content" id="briefContent"></div>
+        <div class="ai-panel" style="border:none;border-left:1px solid var(--border)">
+          <div class="ai-header">
+            <div class="ai-title">◈ AI INTELLIGENCE ANALYST</div>
+            <div class="ai-subtitle">Ask about Liberia security, politics, economy</div>
+          </div>
+          <div class="ai-messages" id="aiMessages"></div>
+          <div class="ai-input-area">
+            <div class="ai-input-row">
+              <input class="ai-input" id="aiInput" placeholder="Ask the analyst…" onkeypress="if(event.key==='Enter')sendAI()">
+              <button class="ai-send" onclick="sendAI()">SEND</button>
+            </div>
+            <div class="ai-quick-cmds">
+              <span class="quick-cmd" onclick="aiQuick('security update')">security update</span>
+              <span class="quick-cmd" onclick="aiQuick('economy status')">economy</span>
+              <span class="quick-cmd" onclick="aiQuick('flood situation')">floods</span>
+              <span class="quick-cmd" onclick="aiQuick('risk assessment')">risk score</span>
+              <span class="quick-cmd" onclick="aiQuick('election intel')">elections</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="sidebar-right">
+    <!-- Trending -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">TRENDING TOPICS</div>
+      <div id="trendingList"></div>
+    </div>
+
+    <!-- Sentiment -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">PUBLIC SENTIMENT</div>
+      <div id="sentimentBars" style="padding-top:6px"></div>
+    </div>
+
+    <!-- Watchlist -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">KEYWORD WATCHLIST</div>
+      <div id="watchlistItems"></div>
+      <div style="padding:8px 14px">
+        <div style="display:flex;gap:6px">
+          <input class="form-input" id="newWatch" placeholder="add keyword…" style="font-size:10px;padding:5px 8px">
+          <button class="btn btn-primary" style="padding:5px 10px;font-size:8px" onclick="addWatchword()">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- County Activity -->
+    <div class="sidebar-section" style="flex:1">
+      <div class="sidebar-section-title">COUNTY ACTIVITY INDEX</div>
+      <div id="countyActivity" style="padding-top:4px"></div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// =============================================
+// LNM — LIBERIA NATIONAL MONITOR
+// Application Logic v1.0
+// =============================================
+
+'use strict';
+
+// ===== DATA STORE =====
+const DB = {
+  riskScore: 42,
+  sources: [
+    { id:1, name:"The Bush Chicken",         type:"RSS",     country:"Liberia",  url:"https://www.thebushchicken.com/feed",          articles:42, lastFetch:"2m ago",  active:true  },
+    { id:2, name:"The Analyst Liberia",      type:"RSS",     country:"Liberia",  url:"https://theanalyst.net/feed",                  articles:38, lastFetch:"3m ago",  active:true  },
+    { id:3, name:"FrontPage Africa",         type:"RSS",     country:"Liberia",  url:"https://frontpageafricaonline.com/feed",       articles:55, lastFetch:"1m ago",  active:true  },
+    { id:4, name:"Daily Observer Liberia",   type:"Scraper", country:"Liberia",  url:"https://liberianobserver.com",                 articles:29, lastFetch:"5m ago",  active:true  },
+    { id:5, name:"Focus on Liberia",         type:"RSS",     country:"Liberia",  url:"https://focusonliberia.com/feed",              articles:18, lastFetch:"8m ago",  active:true  },
+    { id:6, name:"Gossip Liberia",           type:"Scraper", country:"Liberia",  url:"https://gossipliberia.com",                    articles:22, lastFetch:"4m ago",  active:true  },
+    { id:7, name:"Ministry of Information",  type:"Gov",     country:"Liberia",  url:"https://moinfo.gov.lr",                        articles:6,  lastFetch:"15m ago", active:true  },
+    { id:8, name:"Executive Mansion LR",     type:"Gov",     country:"Liberia",  url:"https://emansion.gov.lr",                      articles:4,  lastFetch:"20m ago", active:true  },
+    { id:9, name:"ECOWAS News",              type:"RSS",     country:"Regional", url:"https://ecowas.int/feed",                      articles:11, lastFetch:"10m ago", active:true  },
+    { id:10,name:"Africanews",               type:"RSS",     country:"Africa",   url:"https://africanews.com/feed",                  articles:34, lastFetch:"2m ago",  active:true  },
+    { id:11,name:"BBC Africa",               type:"RSS",     country:"Intl",     url:"https://bbc.com/africa/feed",                  articles:28, lastFetch:"3m ago",  active:true  },
+    { id:12,name:"Reuters Africa",           type:"API",     country:"Intl",     url:"https://reuters.com/world/africa",             articles:31, lastFetch:"1m ago",  active:true  },
+    { id:13,name:"Twitter/X Monitor",        type:"Social",  country:"Global",   url:"x.com",                                        articles:0,  lastFetch:"—",       active:false },
+    { id:14,name:"Telegram Monitor",         type:"Social",  country:"Global",   url:"t.me",                                         articles:0,  lastFetch:"—",       active:false },
+  ],
+
+  news: [
+    { id:1,  title:"President Boakai Signs $120M Infrastructure Development Bill into Law",
+             source:"Executive Mansion LR", category:"Politics",    risk:"low",      sentiment:0.75, location:"Monrovia",          time:"14m ago",
+             summary:"President Joseph Boakai signed landmark infrastructure bill allocating $120M for roads, bridges, and power across 10 counties over 3 years.",
+             keywords:["Boakai","infrastructure","development","roads"] },
+    { id:2,  title:"Security Forces Deployed After Armed Clashes Erupt in Nimba County",
+             source:"FrontPage Africa",      category:"Security",    risk:"high",     sentiment:-0.8, location:"Nimba County",      time:"32m ago",
+             summary:"Armed clashes in Sanniquellie following land boundary dispute. Security forces deployed; 3 injuries confirmed. Authorities urge calm.",
+             keywords:["security","clashes","Nimba","riot","violence"] },
+    { id:3,  title:"Liberia Inflation Hits 18-Month High of 11.2% — CBL Emergency Meeting",
+             source:"The Analyst Liberia",   category:"Economy",     risk:"medium",   sentiment:-0.6, location:"Monrovia",          time:"1h ago",
+             summary:"Central Bank of Liberia convenes emergency board meeting. Inflation driven by food prices (+14%) and fuel costs. Emergency measures under review.",
+             keywords:["inflation","CBL","economy","prices","fuel"] },
+    { id:4,  title:"National Ebola Preparedness Drill Completed in Grand Cape Mount County",
+             source:"Daily Observer Liberia",category:"Health",      risk:"low",      sentiment:0.2,  location:"Grand Cape Mount",  time:"2h ago",
+             summary:"WHO-compliant Ebola readiness drill conducted. No active cases. Health ministry confirms early detection systems operational.",
+             keywords:["ebola","health","preparedness","WHO","drill"] },
+    { id:5,  title:"Opposition Leader Demands Electoral Commission Overhaul Before 2029",
+             source:"The Bush Chicken",      category:"Elections",   risk:"medium",   sentiment:-0.3, location:"Monrovia",          time:"2h ago",
+             summary:"Liberty Party chair calls for full NEC restructuring citing transparency concerns. Government insists commission operates independently.",
+             keywords:["elections","NEC","opposition","2029","reform"] },
+    { id:6,  title:"Anti-Corruption Commission Files Charges Against Four Finance Officials",
+             source:"FrontPage Africa",      category:"Corruption",  risk:"high",     sentiment:-0.7, location:"Monrovia",          time:"3h ago",
+             summary:"LACC charges four former Finance Ministry officials in $2M procurement fraud. Court date set for next month. Bail denied for two.",
+             keywords:["corruption","LACC","finance","fraud","charges"] },
+    { id:7,  title:"Flash Floods Displace 412 Families Across River Gee County",
+             source:"The Bush Chicken",      category:"Disaster",    risk:"high",     sentiment:-0.85,location:"River Gee County",  time:"4h ago",
+             summary:"Severe flooding following 48h rainfall displaces 412 families. NDMA activates emergency response. Roads cut off; relief convoy dispatched.",
+             keywords:["floods","disaster","River Gee","NDMA","displacement"] },
+    { id:8,  title:"ECOWAS Delegation Arrives in Monrovia for Economic Integration Talks",
+             source:"ECOWAS News",           category:"Politics",    risk:"low",      sentiment:0.5,  location:"Monrovia",          time:"5h ago",
+             summary:"West African commission begins 3-day bilateral talks on trade facilitation, border security and monetary union roadmap.",
+             keywords:["ECOWAS","diplomacy","trade","Monrovia","regional"] },
+    { id:9,  title:"ArcelorMittal Resumes Iron Ore Operations in Bong County After 90-Day Halt",
+             source:"Reuters Africa",        category:"Economy",     risk:"low",      sentiment:0.7,  location:"Bong County",       time:"6h ago",
+             summary:"Mining operations restart following contract renegotiation. $45M revenue expected in Q2. 1,200 workers return to site.",
+             keywords:["ArcelorMittal","mining","iron ore","Bong","economy"] },
+    { id:10, title:"Teacher Strike Threatens Academic Calendar in Montserrado — MoE Talks Collapse",
+             source:"Daily Observer Liberia",category:"Economy",     risk:"medium",   sentiment:-0.55,location:"Montserrado",       time:"7h ago",
+             summary:"Public school teachers begin indefinite strike over 4-month salary arrears. 120,000 students affected. Emergency talks with MoE broke down.",
+             keywords:["strike","teachers","education","salary","schools"] },
+    { id:11, title:"UN Development Report Highlights Liberia Progress, Flags Persistent Poverty",
+             source:"BBC Africa",            category:"Politics",    risk:"low",      sentiment:0.1,  location:"Liberia",           time:"8h ago",
+             summary:"UNDP report: positive security sector reform progress; 44% poverty rate remains critical. Recommends accelerated rural infrastructure investment.",
+             keywords:["UN","UNDP","development","poverty","report"] },
+    { id:12, title:"LNP Seizes $500K Narcotics Shipment in Grand Bassa Port Bust",
+             source:"Focus on Liberia",      category:"Security",    risk:"high",     sentiment:-0.6, location:"Grand Bassa",       time:"9h ago",
+             summary:"Liberia National Police intercept major narcotics shipment at Buchanan port, suspected link to West African trafficking network.",
+             keywords:["drugs","narcotics","LNP","police","Grand Bassa"] },
+  ],
+
+  alerts: [
+    { id:1, level:"high",    icon:"⚠", title:"Security Incident — Nimba County",         desc:"Armed clashes in Sanniquellie. 3 injured. Security forces deployed. Land dispute origin. Escalation potential MODERATE.", time:"32m ago",   active:true },
+    { id:2, level:"high",    icon:"🌊", title:"Flash Flood Emergency — River Gee",         desc:"412 families displaced. Roads impassable. NDMA emergency activated. Aid convoy dispatched from Monrovia.", time:"4h ago",    active:true },
+    { id:3, level:"medium",  icon:"⚖", title:"Corruption Prosecution — Finance Ministry", desc:"LACC charges 4 officials in $2M scheme. Court proceedings underway. Media coverage elevated.", time:"3h ago",    active:true },
+  ],
+
+  alertRules: [
+    { keyword:"protest",          level:"high",     active:true,  hits:2  },
+    { keyword:"riot",             level:"critical", active:true,  hits:0  },
+    { keyword:"fire",             level:"high",     active:true,  hits:1  },
+    { keyword:"election violence",level:"critical", active:true,  hits:0  },
+    { keyword:"corruption scandal",level:"high",    active:true,  hits:3  },
+    { keyword:"security threat",  level:"high",     active:true,  hits:1  },
+    { keyword:"flood",            level:"medium",   active:true,  hits:2  },
+    { keyword:"Ebola",            level:"critical", active:true,  hits:0  },
+    { keyword:"strike",           level:"medium",   active:true,  hits:4  },
+    { keyword:"clashes",          level:"high",     active:true,  hits:2  },
+  ],
+
+  watchlist: [
+    { word:"Boakai",    level:"medium", hits:24 },
+    { word:"election",  level:"high",   hits:11 },
+    { word:"flood",     level:"high",   hits:7  },
+    { word:"LACC",      level:"high",   hits:8  },
+    { word:"strike",    level:"medium", hits:12 },
+    { word:"clashes",   level:"high",   hits:4  },
+  ],
+
+  mapEvents: [
+    { lat:6.3005,  lng:-10.7969, type:"political",  color:"#b060ff", icon:"🏛", title:"Infrastructure Bill Signing",     desc:"Presidential ceremony — Executive Mansion",         county:"Montserrado" },
+    { lat:7.3697,  lng:-8.8100,  type:"security",   color:"#ff2b4e", icon:"⚠",  title:"Armed Clashes — Sanniquellie",    desc:"Land dispute escalation. Security forces deployed.", county:"Nimba" },
+    { lat:5.0036,  lng:-9.0278,  type:"disaster",   color:"#ff9500", icon:"🌊", title:"Flash Flood Emergency",           desc:"412 families displaced. NDMA responding.",           county:"River Gee" },
+    { lat:6.9337,  lng:-10.0582, type:"economic",   color:"#00c8ff", icon:"⛏",  title:"ArcelorMittal Resumes Mining",    desc:"Iron ore operations restart after 90-day halt.",     county:"Bong" },
+    { lat:6.2531,  lng:-10.4719, type:"security",   color:"#ff2b4e", icon:"🚨", title:"Narcotics Seizure — Buchanan Port",desc:"LNP seizes $500K drug shipment.",                   county:"Grand Bassa" },
+    { lat:7.0626,  lng:-10.8076, type:"health",     color:"#00e572", icon:"🏥", title:"Ebola Preparedness Drill",        desc:"WHO-compliant exercise. No active cases.",           county:"Cape Mount" },
+    { lat:6.0538,  lng:-10.1586, type:"political",  color:"#b060ff", icon:"📢", title:"Teacher Strike Day 1",            desc:"120,000 students affected. MoE talks collapsed.",    county:"Montserrado" },
+    { lat:5.8354,  lng:-10.0673, type:"security",   color:"#ff2b4e", icon:"⚖",  title:"Corruption Trial Begins",         desc:"LACC prosecutes 4 former Finance officials.",        county:"Margibi" },
+    { lat:4.7416,  lng:-8.0042,  type:"economic",   color:"#00c8ff", icon:"🚢", title:"Port Activity — Harper",          desc:"Increased container traffic. Positive trade signal.", county:"Maryland" },
+    { lat:8.2278,  lng:-10.0514, type:"disaster",   color:"#ff9500", icon:"🌡",  title:"Drought Warning",                 desc:"Rainfall 40% below seasonal average. Crop risk.",    county:"Lofa" },
+  ],
+
+  politicians: [
+    { name:"Joseph Boakai",      role:"President",          party:"UP",  mentions:24, trend:"+4",  risk:"low"    },
+    { name:"Jeremiah Koung",     role:"VP",                 party:"NPP", mentions:8,  trend:"+1",  risk:"low"    },
+    { name:"Nathaniel McGill",   role:"Former Minister",    party:"CDC", mentions:14, trend:"+6",  risk:"high"   },
+    { name:"Benoni Urey",        role:"Opposition Leader",  party:"ALP", mentions:11, trend:"+3",  risk:"medium" },
+    { name:"Alexander Cummings", role:"Opposition Leader",  party:"ANC", mentions:9,  trend:"+2",  risk:"low"    },
+    { name:"Tiawan Gongloe",     role:"Human Rights Atty",  party:"IND", mentions:6,  trend:"+1",  risk:"low"    },
+  ],
+
+  timeline: [
+    { date:"Mar 2, 2025", time:"09:14", title:"Flash Floods — River Gee",       desc:"Heavy rainfall triggers flash flooding. 412 families displaced. NDMA activated.", type:"disaster",   color:"#ff9500" },
+    { date:"Mar 2, 2025", time:"11:30", title:"Nimba Security Incident",         desc:"Armed clashes in Sanniquellie. Security forces deployed. 3 injuries.",            type:"security",   color:"#ff2b4e" },
+    { date:"Mar 1, 2025", time:"14:22", title:"Corruption Charges Filed",        desc:"LACC files charges against 4 former Finance Ministry officials.",                  type:"corruption", color:"#ffd700" },
+    { date:"Mar 1, 2025", time:"10:00", title:"Infrastructure Bill Signed",      desc:"President Boakai signs $120M national development act.",                          type:"political",  color:"#b060ff" },
+    { date:"Feb 28, 2025",time:"16:45", title:"Teacher Strike Begins",           desc:"Public school teachers strike in Montserrado over salary arrears.",               type:"economy",    color:"#00c8ff" },
+    { date:"Feb 27, 2025",time:"08:30", title:"ECOWAS Delegation Arrives",       desc:"Regional integration talks commence in Monrovia.",                               type:"political",  color:"#b060ff" },
+    { date:"Feb 26, 2025",time:"13:10", title:"ArcelorMittal Resumes",           desc:"Iron ore operations restart. 1,200 jobs restored.",                              type:"economy",    color:"#00c8ff" },
+    { date:"Feb 25, 2025",time:"09:00", title:"Drug Bust — Grand Bassa",         desc:"LNP seizes $500K narcotics shipment at Buchanan port.",                          type:"security",   color:"#ff2b4e" },
+    { date:"Feb 22, 2025",time:"11:00", title:"UN Development Report Released",  desc:"UNDP highlights progress; flags 44% poverty rate as critical challenge.",        type:"political",  color:"#b060ff" },
+    { date:"Feb 20, 2025",time:"07:30", title:"CBL Inflation Warning",           desc:"Central Bank issues preliminary inflation alert. CPI rising.",                   type:"economy",    color:"#00c8ff" },
+  ],
+
+  counties: [
+    { name:"Montserrado", score:85 }, { name:"Nimba",       score:72 }, { name:"Lofa",       score:40 },
+    { name:"Bong",        score:55 }, { name:"Margibi",     score:48 }, { name:"Grand Bassa",score:60 },
+    { name:"River Gee",   score:78 }, { name:"Cape Mount",  score:35 }, { name:"Sinoe",      score:28 },
+    { name:"Maryland",    score:32 }, { name:"Grand Kru",   score:20 }, { name:"River Cess", score:25 },
+    { name:"Gbarpolu",    score:30 }, { name:"Grand Gedeh", score:45 },
+  ],
+
+  trending: [
+    { name:"Infrastructure Bill",  count:142, change:"+34%", up:true  },
+    { name:"Nimba Clashes",        count:98,  change:"+89%", up:true  },
+    { name:"Teacher Strike",       count:87,  change:"+22%", up:true  },
+    { name:"ECOWAS Summit",        count:64,  change:"+15%", up:true  },
+    { name:"LACC Prosecution",     count:58,  change:"+41%", up:true  },
+    { name:"Flash Floods",         count:43,  change:"+120%",up:true  },
+    { name:"ArcelorMittal",        count:45,  change:"+8%",  up:true  },
+    { name:"Elections 2029",       count:32,  change:"+5%",  up:true  },
+  ],
+
+  sentiment: [
+    { label:"Positive", pct:61, color:"#00e572" },
+    { label:"Neutral",  pct:24, color:"#00c8ff" },
+    { label:"Negative", pct:15, color:"#ff2b4e" },
+  ],
+
+  viberResponses: {
+    news:     "📰 <b>LATEST LIBERIA NEWS</b>\n\n1. Boakai Signs $120M Infrastructure Bill\n2. Security Forces Deployed — Nimba County\n3. Inflation Hits 11.2% — CBL Emergency Meeting\n4. Teacher Strike — 120K Students Affected\n5. Flash Floods — River Gee (412 Families Displaced)\n\nReply: <i>more</i> for full feed",
+    security: "🔒 <b>SECURITY INTELLIGENCE UPDATE</b>\n\n⚠ HIGH: Armed clashes in Sanniquellie, Nimba County (land dispute). 3 injured. Security forces deployed.\n\n🚨 HIGH: $500K drug seizure at Buchanan port (LNP)\n\nOverall status: MEDIUM RISK. No curfews active.",
+    economy:  "💰 <b>ECONOMIC INTELLIGENCE</b>\n\n📈 Inflation: 11.2% (18-month high)\n⛏ ArcelorMittal: RESUMED operations\n📋 Infrastructure Bill: $120M SIGNED\n🏫 Teacher Strike: ACTIVE (salary arrears)\n📊 CBL Risk Assessment: MEDIUM",
+    alerts:   "🚨 <b>ACTIVE ALERTS — LNM SYSTEM</b>\n\n[HIGH] Nimba County Security Incident\n[HIGH] River Gee Flood Emergency\n[MED] Finance Ministry Corruption Case\n\nNational Risk Score: <b>42/100 — MEDIUM</b>",
+    health:   "🏥 <b>HEALTH INTELLIGENCE</b>\n\n✅ Ebola: NO ACTIVE CASES\n🔵 Preparedness drill: COMPLETED (Cape Mount)\n🏥 WHO protocols: COMPLIANT\n\nOverall Health Status: STABLE",
+    risk:     "📊 <b>NATIONAL RISK SCORE: 42/100</b>\n\nLevel: MEDIUM\n\nSecurity: 🟡 MEDIUM\nPolitical: 🟢 LOW\nEconomic: 🔴 HIGH\nHealth:   🟢 LOW\nDisaster: 🟡 MEDIUM\nSocial:   🟡 MEDIUM",
+  },
+
+  aiKnowledge: {
+    security:    "Current security assessment: MEDIUM-HIGH. Active incident in Nimba County (Sanniquellie) — land dispute escalation. 3 injuries confirmed. Security forces deployed and operational. Grand Bassa LNP drug interdiction successful, indicating active law enforcement capacity. No nationwide security emergencies at this time.",
+    economy:     "Economic intelligence: Inflation at 11.2% — highest in 18 months, driven by food prices (+14%) and fuel costs. Teacher salary strike affecting 120,000 students. Positive signals: ArcelorMittal iron ore resumption expected to generate $45M in Q2; $120M infrastructure bill signed. CBL likely to implement emergency monetary measures.",
+    politics:    "Political landscape: Boakai administration pursuing development-focused agenda. Opposition (Liberty Party, ANC) beginning to mobilize around 2029 electoral reform demands. LACC anti-corruption prosecution of Finance officials signals judicial independence. ECOWAS engagement productive.",
+    floods:      "Flood situation: Flash floods in River Gee County have displaced 412 families. NDMA emergency response activated. Relief convoy dispatched from Monrovia. Roads remain impassable. Situation expected to stabilize within 72 hours pending weather improvement. Drought warning also active in Lofa County.",
+    elections:   "Election intelligence: No elections until 2029. Opposition already signaling demands for NEC restructuring. Current political environment stable. Key monitor: any emergence of pre-election tension narratives or electoral commission disputes.",
+    risk:        "National Risk Score: 42/100 — MEDIUM. Composite of: security (Nimba incident), economic pressure (inflation 11.2%), disaster response (River Gee floods), teacher strike social impact. Positive mitigation: stable government, functional security apparatus, active foreign investment.",
+    corruption:  "Corruption intelligence: LACC files charges against 4 former Finance Ministry officials in $2M procurement fraud case. Bail denied for two. Court date next month. This signals increasing prosecutorial activity. Monitor for political interference attempts.",
+    default:     "Based on current Liberia intelligence data, national situation is MEDIUM RISK (42/100). Key active concerns: Nimba security incident, economic inflation pressure (11.2%), River Gee flood displacement. Positive signals: infrastructure investment, mining sector revival. Specify a topic for detailed analysis: security | economy | politics | floods | elections | risk.",
+  },
+};
+
+// ===== STATE =====
+let currentView = 'dash';
+let map = null;
+let mapMarkersAll = [];
+let charts = {};
+let liveInterval = null;
+
+// ===== INIT =====
+function init() {
+  tick();
+  setInterval(tick, 1000);
+  buildTicker();
+  renderSourceHealth();
+  renderTrending();
+  renderSentimentBars();
+  renderWatchlist();
+  renderCountyActivity();
+  renderDashFeed();
+  renderAllNews();
+  renderAlerts();
+  renderAlertRules();
+  renderNotifChannels();
+  renderAdminSources();
+  renderAdminPoliticians();
+  renderTimeline();
+  renderBrief();
+  initAI();
+  renderViberCommands();
+  // Start live simulation
+  setInterval(liveUpdate, 10000);
+  // Show initial alert toast after 3s
+  setTimeout(() => showFlash("⚠ HIGH ALERT: Security forces deployed in Nimba County following armed clashes.", "alert"), 3000);
+  setTimeout(() => showFlash("🌊 FLOOD EMERGENCY: NDMA activating response in River Gee County.", "warn"), 6000);
+}
+
+// ===== CLOCK =====
+function tick() {
+  const now = new Date();
+  const h = String(now.getUTCHours()).padStart(2,'0');
+  const m = String(now.getUTCMinutes()).padStart(2,'0');
+  const s = String(now.getUTCSeconds()).padStart(2,'0');
+  const el = document.getElementById('clock');
+  if (el) el.textContent = `${h}:${m}:${s} UTC`;
+}
+
+// ===== AUTH =====
+function doLogin() {
+  document.getElementById('mainApp').style.display = 'grid';
+  activateView('dash');
+  setTimeout(initCharts, 300);
+}
+
+// ===== NAVIGATION =====
+function goto(view, topBtn, sideItem) {
+  // Deactivate all top nav
+  if (topBtn) {
+    document.querySelectorAll('.topbar-nav .nav-item').forEach(b => b.classList.remove('active'));
+    topBtn.classList.add('active');
+  }
+  // Deactivate all side menu
+  if (sideItem) {
+    document.querySelectorAll('.sidebar-left .menu-item').forEach(i => i.classList.remove('active'));
+    sideItem.classList.add('active');
+  }
+  activateView(view);
+}
+
+function activateView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const el = document.getElementById('view-' + view);
+  if (el) el.classList.add('active');
+  currentView = view;
+  if (view === 'map') {
+    if (!map) { setTimeout(initMap, 80); }
+    else { setTimeout(() => map.invalidateSize(true), 80); }
+  }
+  if (view === 'analytics') setTimeout(initCharts, 100);
+}
+
+// ===== TICKER =====
+function buildTicker() {
+  const items = [
+    ...DB.news.slice(0, 6).map(n => `<span class="ticker-item"><span class="t-cat">[${n.category.toUpperCase()}]</span> ${n.title} <span class="t-sep">◆</span></span>`),
+    `<span class="ticker-item"><span class="t-cat">[RISK]</span> National Risk Index: 42/100 — MEDIUM <span class="t-sep">◆</span></span>`,
+    `<span class="ticker-item"><span class="t-cat">[ALERT]</span> 3 active intelligence alerts — Nimba, River Gee, Finance <span class="t-sep">◆</span></span>`,
+    `<span class="ticker-item"><span class="t-cat">[LNM]</span> Liberia National Monitor · Open-Source Intelligence Platform · Liberia's First OSINT Dashboard <span class="t-sep">◆</span></span>`,
+  ];
+  const el = document.getElementById('tickerInner');
+  if (el) el.innerHTML = items.join('') + items.join('');
+}
+
+// ===== SOURCE HEALTH =====
+function renderSourceHealth() {
+  const c = document.getElementById('sourceHealth');
+  if (!c) return;
+  c.innerHTML = DB.sources.slice(0,10).map(s => `
+    <div class="source-item">
+      <div class="source-dot ${s.active ? 'ok' : 'off'}"></div>
+      <div class="source-name" title="${s.name}">${s.name}</div>
+      <div class="source-count">${s.active ? s.articles : '—'}</div>
+    </div>
+  `).join('');
+}
+
+// ===== NEWS RENDERING =====
+function newsCardHTML(n, compact = false) {
+  const riskClass = `risk-dot ${n.risk}`;
+  return `
+    <div class="news-item" onclick="openModal('newsDetail', ${n.id})">
+      <div class="news-meta">
+        <div class="${riskClass}"></div>
+        <span class="tag tag-${n.category.toLowerCase()}">${n.category.toUpperCase()}</span>
+        <span class="news-source">${n.source}</span>
+        <span class="news-time">${n.time}</span>
+      </div>
+      <div class="news-title">${n.title}</div>
+      ${!compact ? `<div class="news-summary">${n.summary}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderDashFeed() {
+  const c = document.getElementById('dashNewsFeed');
+  if (!c) return;
+  c.innerHTML = DB.news.slice(0, 6).map(n => newsCardHTML(n)).join('');
+}
+
+function renderAllNews() {
+  const c = document.getElementById('newsAllFeed');
+  if (!c) return;
+  const cat = document.getElementById('filterCat')?.value || '';
+  const risk = document.getElementById('filterRisk')?.value?.toLowerCase() || '';
+  const search = document.getElementById('filterSearch')?.value?.toLowerCase() || '';
+  let items = [...DB.news];
+  if (cat) items = items.filter(n => n.category === cat);
+  if (risk) items = items.filter(n => n.risk === risk);
+  if (search) items = items.filter(n => n.title.toLowerCase().includes(search) || n.summary.toLowerCase().includes(search));
+  c.innerHTML = items.map(n => newsCardHTML(n)).join('') || '<div style="padding:20px;text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--text-3)">No articles match filters.</div>';
+}
+
+function filterNews() { renderAllNews(); }
+
+function refreshFeed() {
+  const c = document.getElementById('dashNewsFeed');
+  if (c) {
+    c.innerHTML = '<div style="padding:20px;text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--text-2);animation:pulsate 1s infinite">FETCHING INTELLIGENCE…</div>';
+    setTimeout(renderDashFeed, 1000);
+  }
+}
+
+// ===== MAP =====
+// ===== LIBERIA COUNTY GEOJSON =====
+// Simplified but accurate county polygons for all 15 Liberian counties
+// ===== LIBERIA COUNTY MAP =====
+// Accurate GeoJSON for all 15 Liberian counties
+const LIBERIA_COUNTIES = {"type":"FeatureCollection","features":[
+  {"type":"Feature","properties":{"name":"Grand Cape Mount"},"geometry":{"type":"Polygon","coordinates":[[[-11.49,6.88],[-11.35,6.91],[-11.20,7.05],[-11.06,7.22],[-10.93,7.38],[-10.80,7.55],[-10.82,7.70],[-11.00,7.78],[-11.19,7.75],[-11.37,7.58],[-11.47,7.40],[-11.52,7.22],[-11.50,7.05],[-11.49,6.88]]]}},
+  {"type":"Feature","properties":{"name":"Bomi"},"geometry":{"type":"Polygon","coordinates":[[[-11.06,7.22],[-10.93,7.38],[-10.80,7.55],[-10.68,7.40],[-10.58,7.22],[-10.65,7.08],[-10.78,6.95],[-10.93,6.88],[-11.06,7.00],[-11.06,7.22]]]}},
+  {"type":"Feature","properties":{"name":"Montserrado"},"geometry":{"type":"Polygon","coordinates":[[[-11.00,6.20],[-10.85,6.18],[-10.68,6.22],[-10.55,6.30],[-10.52,6.45],[-10.60,6.60],[-10.72,6.68],[-10.85,6.72],[-10.95,6.65],[-11.00,6.50],[-11.05,6.38],[-11.00,6.20]]]}},
+  {"type":"Feature","properties":{"name":"Margibi"},"geometry":{"type":"Polygon","coordinates":[[[-10.52,6.45],[-10.35,6.35],[-10.18,6.32],[-10.05,6.42],[-10.00,6.58],[-10.08,6.72],[-10.25,6.78],[-10.45,6.72],[-10.60,6.60],[-10.52,6.45]]]}},
+  {"type":"Feature","properties":{"name":"Grand Bassa"},"geometry":{"type":"Polygon","coordinates":[[[-10.05,6.42],[-9.88,6.28],[-9.68,6.10],[-9.50,5.98],[-9.35,6.02],[-9.25,6.18],[-9.30,6.38],[-9.42,6.55],[-9.60,6.65],[-9.82,6.68],[-10.00,6.60],[-10.08,6.48],[-10.05,6.42]]]}},
+  {"type":"Feature","properties":{"name":"Rivercess"},"geometry":{"type":"Polygon","coordinates":[[[-9.68,6.10],[-9.50,5.98],[-9.35,5.85],[-9.15,5.78],[-8.98,5.85],[-8.88,6.02],[-8.95,6.20],[-9.10,6.38],[-9.30,6.48],[-9.52,6.52],[-9.65,6.40],[-9.68,6.20],[-9.68,6.10]]]}},
+  {"type":"Feature","properties":{"name":"Sinoe"},"geometry":{"type":"Polygon","coordinates":[[[-9.15,5.78],[-8.98,5.65],[-8.78,5.45],[-8.60,5.28],[-8.45,5.10],[-8.30,5.02],[-8.20,5.18],[-8.22,5.40],[-8.35,5.62],[-8.55,5.78],[-8.78,5.90],[-9.00,5.92],[-9.15,5.80],[-9.15,5.78]]]}},
+  {"type":"Feature","properties":{"name":"Grand Kru"},"geometry":{"type":"Polygon","coordinates":[[[-8.30,5.02],[-8.12,4.88],[-7.98,4.72],[-7.82,4.58],[-7.68,4.50],[-7.55,4.62],[-7.60,4.82],[-7.72,5.00],[-7.88,5.12],[-8.08,5.18],[-8.25,5.15],[-8.30,5.02]]]}},
+  {"type":"Feature","properties":{"name":"Maryland"},"geometry":{"type":"Polygon","coordinates":[[[-7.82,4.58],[-7.65,4.45],[-7.52,4.38],[-7.40,4.42],[-7.38,4.58],[-7.45,4.75],[-7.58,4.88],[-7.72,4.90],[-7.82,4.80],[-7.85,4.68],[-7.82,4.58]]]}},
+  {"type":"Feature","properties":{"name":"River Gee"},"geometry":{"type":"Polygon","coordinates":[[[-8.60,5.28],[-8.45,5.10],[-8.25,4.98],[-8.08,4.90],[-7.90,4.92],[-7.82,5.08],[-7.90,5.28],[-8.05,5.48],[-8.25,5.62],[-8.45,5.65],[-8.60,5.52],[-8.65,5.38],[-8.60,5.28]]]}},
+  {"type":"Feature","properties":{"name":"Grand Gedeh"},"geometry":{"type":"Polygon","coordinates":[[[-8.88,6.02],[-8.70,5.88],[-8.52,5.75],[-8.35,5.70],[-8.18,5.78],[-8.05,5.95],[-7.98,6.18],[-8.05,6.40],[-8.20,6.58],[-8.40,6.62],[-8.62,6.55],[-8.78,6.38],[-8.88,6.20],[-8.88,6.02]]]}},
+  {"type":"Feature","properties":{"name":"Nimba"},"geometry":{"type":"Polygon","coordinates":[[[-9.10,6.38],[-8.95,6.22],[-8.78,6.08],[-8.62,6.05],[-8.45,6.12],[-8.30,6.28],[-8.18,6.48],[-8.12,6.70],[-8.18,6.92],[-8.30,7.10],[-8.50,7.28],[-8.68,7.38],[-8.85,7.42],[-9.00,7.35],[-9.08,7.18],[-9.12,6.95],[-9.12,6.72],[-9.10,6.52],[-9.10,6.38]]]}},
+  {"type":"Feature","properties":{"name":"Bong"},"geometry":{"type":"Polygon","coordinates":[[[-10.25,6.78],[-10.08,6.72],[-9.88,6.68],[-9.68,6.65],[-9.48,6.68],[-9.30,6.72],[-9.18,6.88],[-9.10,7.05],[-9.15,7.22],[-9.28,7.38],[-9.48,7.48],[-9.68,7.50],[-9.88,7.42],[-10.05,7.28],[-10.15,7.10],[-10.20,6.95],[-10.22,6.85],[-10.25,6.78]]]}},
+  {"type":"Feature","properties":{"name":"Gbarpolu"},"geometry":{"type":"Polygon","coordinates":[[[-10.65,7.08],[-10.50,6.95],[-10.35,6.85],[-10.20,6.88],[-10.10,7.05],[-10.08,7.22],[-10.12,7.40],[-10.22,7.58],[-10.38,7.68],[-10.55,7.65],[-10.68,7.52],[-10.72,7.35],[-10.72,7.18],[-10.65,7.08]]]}},
+  {"type":"Feature","properties":{"name":"Lofa"},"geometry":{"type":"Polygon","coordinates":[[[-10.55,7.65],[-10.38,7.68],[-10.20,7.72],[-10.00,7.82],[-9.82,7.95],[-9.65,8.08],[-9.50,8.22],[-9.42,8.38],[-9.50,8.52],[-9.65,8.58],[-9.85,8.50],[-10.05,8.35],[-10.22,8.18],[-10.38,8.00],[-10.52,7.85],[-10.60,7.72],[-10.58,7.60],[-10.55,7.65]]]}}
+]};
+
+const COUNTY_ACTIVITY = {
+  "Montserrado":85,"Nimba":72,"Bong":55,"Margibi":48,"Grand Bassa":60,
+  "River Gee":78,"Lofa":40,"Grand Cape Mount":35,"Sinoe":28,"Maryland":32,
+  "Grand Kru":20,"Rivercess":25,"Gbarpolu":30,"Grand Gedeh":45,"Bomi":38
+};
+
+const COUNTY_CENTERS = {
+  "Montserrado":  [-10.77, 6.44],
+  "Margibi":      [-10.28, 6.55],
+  "Grand Bassa":  [-9.68,  6.38],
+  "Rivercess":    [-9.30,  6.18],
+  "Sinoe":        [-8.68,  5.45],
+  "Grand Kru":    [-7.95,  4.85],
+  "Maryland":     [-7.60,  4.62],
+  "River Gee":    [-8.28,  5.28],
+  "Grand Gedeh":  [-8.42,  6.28],
+  "Nimba":        [-8.62,  6.80],
+  "Bong":         [-9.62,  7.08],
+  "Lofa":         [-9.98,  8.10],
+  "Gbarpolu":     [-10.38, 7.38],
+  "Bomi":         [-10.80, 7.18],
+  "Grand Cape Mount": [-11.10, 7.38]
+};
+
+function countyColor(score) {
+  if (score >= 70) return '#ff2b4e';
+  if (score >= 55) return '#ff9500';
+  if (score >= 40) return '#ffd700';
+  if (score >= 25) return '#00a851';
+  return '#00e572';
+}
+
+let countyLayer = null;
+
+function initMap() {
+  if (map) return;
+
+  try {
+    map = L.map('lnm-map', {
+      zoomControl: true,
+      attributionControl: false,
+      preferCanvas: false,
+    }).setView([6.8, -9.5], 7);
+
+    // Dark tile layer
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_matter/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd', maxZoom: 19,
+    }).addTo(map);
+
+    // County choropleth
+    countyLayer = L.geoJSON(LIBERIA_COUNTIES, {
+      style: f => {
+        const n = f.properties.name;
+        const s = COUNTY_ACTIVITY[n] || 20;
+        const c = countyColor(s);
+        return { color:'#1a3d52', weight:1.2, fillColor:c, fillOpacity:0.28, opacity:0.9 };
+      },
+      onEachFeature: (f, layer) => {
+        const n  = f.properties.name;
+        const s  = COUNTY_ACTIVITY[n] || 20;
+        const c  = countyColor(s);
+        const lv = s>=70?'HIGH':s>=55?'ELEVATED':s>=40?'MEDIUM':'LOW';
+        layer.on({
+          mouseover(e) {
+            layer.setStyle({ fillOpacity:0.55, weight:2, color:c });
+            layer.bindTooltip(
+              `<b style="color:${c};letter-spacing:1px">${n.toUpperCase()}</b><br>` +
+              `Activity: <b style="color:${c}">${s}/100</b><br>` +
+              `Risk: <b style="color:${c}">${lv}</b>`,
+              { className:'lnm-tooltip', sticky:true }
+            ).openTooltip(e.latlng);
+          },
+          mouseout() {
+            countyLayer.resetStyle(layer);
+            layer.closeTooltip();
+          }
+        });
+      }
+    }).addTo(map);
+
+    // County name labels using SVG markers
+    Object.entries(COUNTY_CENTERS).forEach(([name, [lng, lat]]) => {
+      const s = COUNTY_ACTIVITY[name] || 20;
+      const c = countyColor(s);
+      // Short name for display
+      const short = name.replace('Grand ','').replace('Cape Mount','C.Mt');
+      L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: 'county-label-icon',
+          html: `<div style="
+            font-family:'Orbitron',monospace;
+            font-size:7px;
+            font-weight:600;
+            color:rgba(255,255,255,0.75);
+            text-align:center;
+            white-space:nowrap;
+            pointer-events:none;
+            letter-spacing:0.5px;
+            text-shadow:0 0 8px #000,0 0 4px #000,1px 1px 2px #000;
+            line-height:1;
+          ">${name.toUpperCase()}<br><span style="color:${c};font-size:8px">${s}</span></div>`,
+          iconSize: [80, 22],
+          iconAnchor: [40, 11],
+        }),
+        interactive: false,
+        zIndexOffset: -1000,
+      }).addTo(map);
+    });
+
+    // Fit to Liberia
+    map.fitBounds(countyLayer.getBounds(), { padding: [30, 30] });
+
+    // Intel event markers
+    DB.mapEvents.forEach(e => addMapMarker(e));
+
+    // Update legend
+    updateMapLegend();
+
+    // Force size recalculate after render
+    setTimeout(() => map.invalidateSize(true), 200);
+
+  } catch(err) {
+    console.error('Map init error:', err);
+    const el = document.getElementById('lnm-map');
+    if (el) el.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-family:monospace;font-size:12px;color:#3d6678;flex-direction:column;gap:8px"><div>⚠ MAP REQUIRES INTERNET</div><div style="font-size:10px;opacity:0.5">${err.message}</div></div>`;
+  }
+}
+
+function updateMapLegend() {
+  const el = document.querySelector('.map-legend');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="legend-title" style="margin-bottom:8px">COUNTY RISK INDEX</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ff2b4e;box-shadow:0 0 4px #ff2b4e"></div>HIGH ≥70</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ff9500"></div>ELEVATED ≥55</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ffd700"></div>MEDIUM ≥40</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00a851"></div>LOW ≥25</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00e572"></div>MINIMAL</div>
+    <div style="margin-top:10px;padding-top:8px;border-top:1px solid #1a3d52">
+      <div class="legend-title" style="margin-bottom:6px">INTEL EVENTS</div>
+      <div class="legend-item"><span style="font-size:11px">⚠</span> Security</div>
+      <div class="legend-item"><span style="font-size:11px">🌊</span> Disaster</div>
+      <div class="legend-item"><span style="font-size:11px">🏛</span> Political</div>
+      <div class="legend-item"><span style="font-size:11px">⛏</span> Economic</div>
+      <div class="legend-item"><span style="font-size:11px">🏥</span> Health</div>
+    </div>
+  `;
+}
+
+function addMapMarker(e) {
+  if (!map) return;
+  const marker = L.marker([e.lat, e.lng], {
+    icon: L.divIcon({
+      className: '',
+      html: `<div style="
+        width:32px;height:32px;border-radius:50%;
+        background:${e.color}28;
+        border:2px solid ${e.color};
+        display:flex;align-items:center;justify-content:center;
+        font-size:14px;cursor:pointer;
+        box-shadow:0 0 12px ${e.color}88, inset 0 0 8px ${e.color}22;
+        transition:all 0.15s;
+      " onmouseover="this.style.transform='scale(1.3)';this.style.boxShadow='0 0 22px ${e.color}'"
+         onmouseout="this.style.transform='scale(1)';this.style.boxShadow='0 0 12px ${e.color}88'">${e.icon}</div>`,
+      iconSize: [32, 32], iconAnchor: [16, 16],
+    })
+  }).addTo(map);
+  marker.bindPopup(`
+    <div style="min-width:190px;font-family:'Exo 2',sans-serif">
+      <div class="map-popup-title">${e.icon} ${e.title}</div>
+      <div class="map-popup-desc">${e.desc}</div>
+      <div class="map-popup-county">📍 ${e.county} County</div>
+    </div>
+  `, { maxWidth:240 });
+  mapMarkersAll.push({ marker, type: e.type });
+}
+
+function mapFilter(type, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  mapMarkersAll.forEach(({ marker, type:t }) => {
+    if (type === 'all' || t === type) { if (!map.hasLayer(marker)) marker.addTo(map); }
+    else { if (map.hasLayer(marker)) marker.remove(); }
+  });
+}
+
+// ===== ALERTS =====
+function renderAlerts() {
+  const c = document.getElementById('alertsMain');
+  if (!c) return;
+  c.innerHTML = DB.alerts.filter(a => a.active).map(a => `
+    <div class="alert-card ${a.level}" id="alert-${a.id}">
+      <div class="alert-header">
+        <span class="alert-level ${a.level}">${a.level.toUpperCase()}</span>
+        <span style="font-size:18px">${a.icon}</span>
+        <span class="alert-time">${a.time}</span>
+      </div>
+      <div class="alert-title">${a.title}</div>
+      <div class="alert-desc">${a.desc}</div>
+      <div style="margin-top:8px;display:flex;gap:6px">
+        <button class="btn btn-ghost" style="padding:4px 10px;font-size:8px" onclick="dismissAlert(${a.id})">DISMISS</button>
+        <button class="btn btn-primary" style="padding:4px 10px;font-size:8px" onclick="openModal('newsDetail', null, '${a.title}')">DETAILS</button>
+      </div>
+    </div>
+  `).join('') || '<div style="padding:20px;text-align:center;font-family:var(--font-mono);font-size:10px;color:var(--text-3)">No active alerts.</div>';
+}
+
+function dismissAlert(id) {
+  const a = DB.alerts.find(x => x.id === id);
+  if (a) a.active = false;
+  renderAlerts();
+  const badge = document.querySelector('.menu-badge:not(.green):not(.amber)');
+  if (badge) {
+    const active = DB.alerts.filter(a => a.active).length;
+    badge.textContent = active;
+  }
+}
+
+function clearAllAlerts() {
+  DB.alerts.forEach(a => a.active = false);
+  renderAlerts();
+}
+
+function renderAlertRules() {
+  const c = document.getElementById('alertRules');
+  if (!c) return;
+  c.innerHTML = DB.alertRules.map((r, i) => `
+    <div class="rule-item">
+      <span class="rule-keyword">"${r.keyword}"</span>
+      <span class="rule-level ${r.level}">${r.level}</span>
+      <span style="font-family:var(--font-mono);font-size:9px;color:var(--text-3)">${r.hits} hits</span>
+      <span class="rule-toggle" onclick="removeRule(${i})" title="Remove rule">✕</span>
+    </div>
+  `).join('');
+}
+
+function removeRule(i) {
+  DB.alertRules.splice(i, 1);
+  renderAlertRules();
+}
+
+function renderNotifChannels() {
+  const c = document.getElementById('notifChannels');
+  if (!c) return;
+  const channels = [
+    { icon:'📱', name:'Viber Bot',    status:'ACTIVE',  color:'var(--green)' },
+    { icon:'📧', name:'Email',        status:'ACTIVE',  color:'var(--green)' },
+    { icon:'🖥',  name:'Dashboard',   status:'ACTIVE',  color:'var(--green)' },
+    { icon:'💬', name:'SMS',          status:'PENDING', color:'var(--text-3)' },
+  ];
+  c.innerHTML = channels.map(ch => `
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
+      <span>${ch.icon}</span>
+      <span style="font-family:var(--font-ui);font-size:11px;color:var(--text-1);flex:1">${ch.name}</span>
+      <span style="font-family:var(--font-mono);font-size:9px;color:${ch.color}">${ch.status}</span>
+    </div>
+  `).join('');
+}
+
+// ===== ANALYTICS CHARTS =====
+function initCharts() {
+  const chartOpts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        labels: { color: '#3d6678', font: { family: "'Share Tech Mono'", size: 9 } }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: '#0e2535' },
+        ticks: { color: '#3d6678', font: { family: "'Share Tech Mono'", size: 9 } }
+      },
+      y: {
+        grid: { color: '#0e2535' },
+        ticks: { color: '#3d6678', font: { family: "'Share Tech Mono'", size: 9 } }
+      }
+    }
+  };
+
+  // Volume chart
+  if (!charts.volume) {
+    const days = Array.from({length:30}, (_, i) => {
+      const d = new Date(); d.setDate(d.getDate()-29+i);
+      return d.toLocaleDateString('en', {month:'short', day:'numeric'});
+    });
+    const ctx = document.getElementById('volumeChart');
+    if (ctx) {
+      charts.volume = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: days,
+          datasets: [{
+            label: 'Articles',
+            data: days.map(() => Math.floor(500 + Math.random()*500)),
+            backgroundColor: 'rgba(0,200,255,0.2)',
+            borderColor: '#00c8ff',
+            borderWidth: 1,
+          }]
+        },
+        options: { ...chartOpts, plugins: { legend: { display: false } } }
+      });
+    }
+  }
+
+  // Risk trend
+  if (!charts.riskTrend) {
+    const days14 = Array.from({length:14}, (_,i) => { const d=new Date(); d.setDate(d.getDate()-13+i); return d.toLocaleDateString('en',{month:'short',day:'numeric'}); });
+    const ctx = document.getElementById('riskTrendChart');
+    if (ctx) {
+      charts.riskTrend = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: days14,
+          datasets: [{
+            label: 'Risk Score',
+            data: [30,32,35,38,36,40,38,42,40,44,42,46,44,42],
+            borderColor: '#ff9500',
+            backgroundColor: 'rgba(255,149,0,0.05)',
+            fill: true,
+            tension: 0.4,
+            pointRadius: 3,
+            pointBackgroundColor: '#ff9500',
+          }]
+        },
+        options: { ...chartOpts, scales: { ...chartOpts.scales, y: { ...chartOpts.scales.y, min: 0, max: 100 } } }
+      });
+    }
+  }
+
+  // Sentiment
+  if (!charts.sentiment) {
+    const ctx = document.getElementById('sentimentChart');
+    if (ctx) {
+      const days7 = Array.from({length:7}, (_,i) => { const d=new Date(); d.setDate(d.getDate()-6+i); return d.toLocaleDateString('en',{weekday:'short'}); });
+      charts.sentiment = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: days7,
+          datasets: [
+            { label:'Positive', data:[58,62,60,65,63,61,61], borderColor:'#00e572', backgroundColor:'rgba(0,229,114,0.05)', fill:true, tension:0.4, pointRadius:3, pointBackgroundColor:'#00e572' },
+            { label:'Negative', data:[20,18,22,18,20,16,15], borderColor:'#ff2b4e', backgroundColor:'rgba(255,43,78,0.05)', fill:true, tension:0.4, pointRadius:3, pointBackgroundColor:'#ff2b4e' },
+          ]
+        },
+        options: { ...chartOpts, scales: { ...chartOpts.scales, y: { ...chartOpts.scales.y, min:0, max:100 } } }
+      });
+    }
+  }
+
+  // Source performance
+  if (!charts.sources) {
+    const ctx = document.getElementById('sourceChart');
+    if (ctx) {
+      charts.sources = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: DB.sources.filter(s=>s.active).map(s => s.name.length > 14 ? s.name.slice(0,14)+'…' : s.name),
+          datasets: [{
+            label: 'Articles Today',
+            data: DB.sources.filter(s=>s.active).map(s=>s.articles),
+            backgroundColor: 'rgba(0,229,114,0.2)',
+            borderColor: '#00e572',
+            borderWidth: 1,
+          }]
+        },
+        options: { ...chartOpts, indexAxis: 'y', plugins: { legend: { display: false } } }
+      });
+    }
+  }
+
+  // Dashboard donut
+  if (!charts.category) {
+    const ctx = document.getElementById('categoryChart');
+    if (ctx) {
+      charts.category = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Politics','Economy','Security','Health','Disaster','Corruption','Elections'],
+          datasets: [{
+            data: [28,22,18,12,8,7,5],
+            backgroundColor: ['#b060ff','#00c8ff','#ff2b4e','#00e572','#ff9500','#ffd700','#00a851'],
+            borderWidth: 0,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position:'right', labels:{ color:'#3d6678', font:{family:"'Share Tech Mono'",size:9}, padding:10 } } }
+        }
+      });
+    }
+  }
+}
+
+// ===== TRENDING & SENTIMENT =====
+function renderTrending() {
+  const c = document.getElementById('trendingList');
+  if (!c) return;
+  c.innerHTML = DB.trending.map((t, i) => `
+    <div class="trend-item">
+      <div class="trend-rank">${i+1}</div>
+      <div class="trend-name">${t.name}</div>
+      <div class="trend-count">${t.count}</div>
+      <div class="trend-change ${t.up ? 'trend-up' : 'trend-down'}">${t.change}</div>
+    </div>
+  `).join('');
+}
+
+function renderSentimentBars() {
+  const c = document.getElementById('sentimentBars');
+  if (!c) return;
+  c.innerHTML = DB.sentiment.map(s => `
+    <div class="sentiment-row">
+      <div class="sent-label">${s.label}</div>
+      <div class="sent-bar-wrap"><div class="sent-bar" style="width:${s.pct}%;background:${s.color}"></div></div>
+      <div class="sent-pct">${s.pct}%</div>
+    </div>
+  `).join('');
+}
+
+// ===== WATCHLIST =====
+function renderWatchlist() {
+  const c = document.getElementById('watchlistItems');
+  if (!c) return;
+  c.innerHTML = DB.watchlist.map(w => `
+    <div class="watch-item">
+      <div class="watch-keyword">${w.word}</div>
+      <div class="watch-hits">${w.hits}</div>
+      <div class="watch-level ${w.level}">${w.level}</div>
+    </div>
+  `).join('');
+}
+
+function addWatchword() {
+  const inp = document.getElementById('newWatch');
+  const word = inp.value.trim();
+  if (!word) return;
+  DB.watchlist.push({ word, level: 'medium', hits: 0 });
+  inp.value = '';
+  renderWatchlist();
+  showFlash(`Watchword "${word}" added to monitoring list.`);
+}
+
+// ===== COUNTY ACTIVITY =====
+function renderCountyActivity() {
+  const c = document.getElementById('countyActivity');
+  if (!c) return;
+  c.innerHTML = DB.counties.map(co => {
+    const col = co.score > 70 ? '#ff2b4e' : co.score > 50 ? '#ff9500' : co.score > 30 ? '#ffd700' : '#00e572';
+    return `
+      <div class="county-row">
+        <div class="county-name">${co.name}</div>
+        <div class="county-bar-wrap"><div class="county-bar" style="width:${co.score}%;background:${col}"></div></div>
+        <div class="county-score" style="color:${col}">${co.score}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===== ADMIN =====
+function renderAdminSources() {
+  const c = document.getElementById('adminSources');
+  if (!c) return;
+  c.innerHTML = DB.sources.map(s => `
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:10px">
+      <div class="source-dot ${s.active ? 'ok' : 'off'}"></div>
+      <div style="flex:1;color:var(--text-1)">${s.name}</div>
+      <div style="color:var(--text-3);font-size:9px">${s.type}</div>
+      <div style="color:var(--text-3);font-size:9px;width:60px;text-align:right">${s.active ? s.articles + ' art.' : '—'}</div>
+      <button class="pact-btn" style="font-size:8px" onclick="toggleSource(${s.id})">${s.active ? 'PAUSE' : 'ENABLE'}</button>
+      <button class="pact-btn" style="font-size:8px;border-color:var(--red);color:var(--red)" onclick="removeSource(${s.id})">✕</button>
+    </div>
+  `).join('');
+}
+
+function toggleSource(id) {
+  const s = DB.sources.find(x => x.id === id);
+  if (s) { s.active = !s.active; renderAdminSources(); renderSourceHealth(); }
+}
+
+function removeSource(id) {
+  if (!confirm('Remove this source?')) return;
+  const i = DB.sources.findIndex(x => x.id === id);
+  if (i >= 0) { DB.sources.splice(i, 1); renderAdminSources(); renderSourceHealth(); }
+}
+
+function renderAdminPoliticians() {
+  const c = document.getElementById('adminPoliticians');
+  if (!c) return;
+  c.innerHTML = `
+    <div style="padding:8px 12px;border-bottom:1px solid var(--border);display:flex;gap:8px;font-family:var(--font-mono);font-size:9px;color:var(--text-3)">
+      <div style="width:120px">NAME</div><div style="flex:1">ROLE</div><div>PARTY</div>
+      <div style="width:60px;text-align:right">MENTIONS</div><div style="width:50px;text-align:right">RISK</div>
+    </div>
+    ${DB.politicians.map(p => `
+      <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:10px">
+        <div style="width:120px;color:var(--text-0)">${p.name}</div>
+        <div style="flex:1;color:var(--text-2)">${p.role}</div>
+        <div style="color:var(--ice)">${p.party}</div>
+        <div style="width:60px;text-align:right;color:var(--amber)">${p.mentions} <span style="color:var(--green)">${p.trend}</span></div>
+        <div style="width:50px;text-align:right">
+          <span style="font-size:8px;padding:2px 5px;border-radius:2px;${p.risk==='high'?'color:var(--red);border:1px solid var(--red)':p.risk==='medium'?'color:var(--amber);border:1px solid var(--amber)':'color:var(--green);border:1px solid var(--green)'}">${p.risk.toUpperCase()}</span>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+// ===== TIMELINE =====
+function renderTimeline() {
+  const c = document.getElementById('timelineList');
+  if (!c) return;
+  c.innerHTML = DB.timeline.map((t, i) => `
+    <div class="timeline-item">
+      <div class="tl-left">
+        <div class="tl-dot" style="background:${t.color}"></div>
+        ${i < DB.timeline.length-1 ? '<div class="tl-line"></div>' : ''}
+      </div>
+      <div class="tl-content">
+        <div class="tl-time">${t.date} · ${t.time} · <span style="color:${t.color};font-family:var(--font-mono);font-size:9px">${t.type.toUpperCase()}</span></div>
+        <div class="tl-title">${t.title}</div>
+        <div class="tl-desc">${t.desc}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ===== DAILY BRIEF =====
+function renderBrief() {
+  const c = document.getElementById('briefContent');
+  if (!c) return;
+  const now = new Date();
+  c.innerHTML = `
+    <div class="brief-header">
+      <div class="brief-classification">CLASSIFICATION: UNCLASSIFIED // OPEN SOURCE // LNM INTELLIGENCE SYSTEM</div>
+      <div class="brief-title">LIBERIA DAILY INTELLIGENCE BRIEF</div>
+      <div class="brief-date">Compiled: ${now.toDateString()} at ${now.getUTCHours()}:${String(now.getUTCMinutes()).padStart(2,'0')} UTC by LNM AI Engine</div>
+    </div>
+
+    <div class="brief-section">
+      <div class="brief-section-title">01 — EXECUTIVE SUMMARY</div>
+      <div class="brief-text">
+        The national security and stability situation in Liberia is assessed as <strong style="color:var(--amber)">MEDIUM RISK (42/100)</strong> as of ${now.toDateString()}.
+        Key near-term risk drivers include a localized security incident in Nimba County, sustained economic pressure from 18-month high inflation (11.2%), and flash flood displacement in River Gee County.
+        Positive counterbalancing factors include the signing of a major infrastructure investment bill, resumption of iron ore mining operations, and active anti-corruption prosecution signaling institutional momentum.
+      </div>
+    </div>
+
+    <div class="brief-section">
+      <div class="brief-section-title">02 — SECURITY SITUATION</div>
+      <div class="brief-text">
+        Security conditions are <span style="color:var(--amber)">ELEVATED in Nimba County</span> following armed clashes between rival community groups in Sanniquellie over land boundary disputes (3 injuries confirmed). Security forces deployed and partially stabilized the situation. Risk of escalation assessed as MODERATE pending mediation.
+        LNP narcotics interdiction in Grand Bassa (Buchanan Port) represents a positive law enforcement signal — $500K seizure linked to regional trafficking network.
+      </div>
+      <div class="brief-highlight">
+        WATCH: Monitor Sanniquellie for further escalation. Request security forces status report by 18:00 UTC.
+      </div>
+    </div>
+
+    <div class="brief-section">
+      <div class="brief-section-title">03 — ECONOMIC INTELLIGENCE</div>
+      <div class="brief-text">
+        Inflation has reached <span style="color:var(--red)">11.2%</span> — the highest level in 18 months — primarily driven by food price increases (+14%) and elevated fuel costs.
+        Central Bank emergency board meeting convened; policy response pending. The ongoing teacher salary strike (4 months of arrears) affects 120,000 students and signals deteriorating public sector fiscal management.
+        Positive signals: ArcelorMittal iron ore operations resumed in Bong County (1,200 jobs restored, $45M projected Q2 revenue); President Boakai's $120M infrastructure development act signals investment momentum.
+      </div>
+    </div>
+
+    <div class="brief-section">
+      <div class="brief-section-title">04 — POLITICAL LANDSCAPE</div>
+      <div class="brief-text">
+        The Boakai administration continues a development-focused agenda. The signed infrastructure bill and ECOWAS engagement represent diplomatic and economic capital gains.
+        Opposition actors (Liberty Party, ANC) have begun signaling 2029 electoral reform demands regarding NEC restructuring — early positioning consistent with typical pre-election cycle behavior.
+        LACC's prosecution of Finance Ministry officials signals institutional anti-corruption momentum.
+      </div>
+    </div>
+
+    <div class="brief-section">
+      <div class="brief-section-title">05 — DISASTER & HUMANITARIAN</div>
+      <div class="brief-text">
+        Flash flooding in River Gee County has displaced 412 families with roads impassable. NDMA emergency response activated; relief convoy dispatched from Monrovia.
+        Drought warning active in Lofa County (40% below seasonal rainfall average) — crop risk assessment recommended.
+        No active Ebola or epidemic disease alerts. Preparedness drill completed in Grand Cape Mount.
+      </div>
+    </div>
+
+    <div class="brief-section">
+      <div class="brief-section-title">06 — WATCH ITEMS — NEXT 48 HOURS</div>
+      <div class="brief-text">
+        <strong>1.</strong> Nimba County — monitor for escalation; CBL emergency policy announcement<br>
+        <strong>2.</strong> Teacher strike — MoE salary negotiation resolution critical for academic calendar<br>
+        <strong>3.</strong> River Gee flood relief — road clearance and family shelter situation<br>
+        <strong>4.</strong> LACC corruption proceedings — judicial independence signals<br>
+        <strong>5.</strong> Lofa drought — assess agricultural impact on food security
+      </div>
+    </div>
+
+    <div class="brief-section">
+      <div class="brief-section-title">07 — NATIONAL RISK MATRIX</div>
+      <div class="risk-matrix-grid">
+        <div class="rm-cell"><div class="rm-domain">SECURITY</div><div class="rm-level medium">MEDIUM</div></div>
+        <div class="rm-cell"><div class="rm-domain">POLITICAL</div><div class="rm-level low">LOW</div></div>
+        <div class="rm-cell"><div class="rm-domain">ECONOMIC</div><div class="rm-level high">HIGH</div></div>
+        <div class="rm-cell"><div class="rm-domain">HEALTH</div><div class="rm-level low">LOW</div></div>
+        <div class="rm-cell"><div class="rm-domain">DISASTER</div><div class="rm-level medium">MEDIUM</div></div>
+        <div class="rm-cell"><div class="rm-domain">SOCIAL</div><div class="rm-level medium">MEDIUM</div></div>
+      </div>
+    </div>
+
+    <div style="margin-top:20px;padding-top:12px;border-top:1px solid var(--border);font-family:var(--font-mono);font-size:9px;color:var(--text-3)">
+      END OF BRIEF // LNM INTELLIGENCE PLATFORM // AUTO-GENERATED BY AI ENGINE // ${now.toISOString()} // LIBERIA NATIONAL MONITOR
+    </div>
+  `;
+}
+
+// ===== AI CHAT =====
+function initAI() {
+  addAIMessage('system', 'LNM AI ANALYST ONLINE. Analyzing Liberia intelligence data…');
+  setTimeout(() => addAIMessage('assistant', 'I am your Liberia intelligence analyst. Current national risk is MEDIUM (42/100). Active concerns: Nimba County security incident, economic inflation (11.2%), River Gee flood displacement. Ask me about security, economy, politics, elections, or any Liberia topic.'), 1500);
+}
+
+function addAIMessage(role, text) {
+  const c = document.getElementById('aiMessages');
+  if (!c) return;
+  const div = document.createElement('div');
+  div.className = `ai-msg ${role}`;
+  div.innerHTML = `<div class="ai-msg-role">${role === 'assistant' ? '◈ LNM ANALYST' : role === 'user' ? '▶ OPERATOR' : '◉ SYSTEM'}</div><div>${text}</div>`;
+  c.appendChild(div);
+  c.scrollTop = c.scrollHeight;
+}
+
+function sendAI() {
+  const inp = document.getElementById('aiInput');
+  const q = inp.value.trim();
+  if (!q) return;
+  addAIMessage('user', q);
+  inp.value = '';
+  const lower = q.toLowerCase();
+  // Simulate AI response
+  setTimeout(() => {
+    let response = DB.aiKnowledge.default;
+    for (const [key, val] of Object.entries(DB.aiKnowledge)) {
+      if (lower.includes(key)) { response = val; break; }
+    }
+    addAIMessage('assistant', response);
+  }, 800 + Math.random() * 600);
+}
+
+function aiQuick(q) {
+  document.getElementById('aiInput').value = q;
+  sendAI();
+}
+
+// ===== VIBER BOT =====
+function renderViberCommands() {
+  const c = document.getElementById('viberCommands');
+  if (!c) return;
+  const cmds = [
+    { cmd:'news',     desc:'Latest headlines' },
+    { cmd:'security', desc:'Security alerts' },
+    { cmd:'economy',  desc:'Economic updates' },
+    { cmd:'alerts',   desc:'Active alerts' },
+    { cmd:'health',   desc:'Health situation' },
+    { cmd:'risk',     desc:'National risk score' },
+  ];
+  c.innerHTML = cmds.map(cmd => `
+    <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border)">
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--green);width:80px">${cmd.cmd}</span>
+      <span style="font-family:var(--font-ui);font-size:10px;color:var(--text-2)">${cmd.desc}</span>
+    </div>
+  `).join('');
+}
+
+function viberSend() {
+  const inp = document.getElementById('phoneInput');
+  const chat = document.getElementById('phoneChat');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  // User message
+  const userDiv = document.createElement('div');
+  userDiv.className = 'phone-msg user';
+  userDiv.textContent = msg;
+  chat.appendChild(userDiv);
+  inp.value = '';
+
+  // Bot typing indicator
+  const typing = document.createElement('div');
+  typing.className = 'phone-msg bot';
+  typing.style.opacity = '0.5';
+  typing.textContent = '…';
+  chat.appendChild(typing);
+  chat.scrollTop = chat.scrollHeight;
+
+  setTimeout(() => {
+    chat.removeChild(typing);
+    const lower = msg.toLowerCase();
+    let response = Object.entries(DB.viberResponses).find(([k]) => lower.includes(k));
+    const text = response ? response[1] : '🤖 Available commands: news | security | economy | alerts | health | risk\n\nAdmin: /broadcast /addsource /removealert';
+    const botDiv = document.createElement('div');
+    botDiv.className = 'phone-msg bot';
+    botDiv.innerHTML = text.replace(/\n/g, '<br>');
+    chat.appendChild(botDiv);
+    chat.scrollTop = chat.scrollHeight;
+  }, 700);
+}
+
+// ===== MODALS =====
+function openModal(type, id, extra) {
+  const overlay = document.getElementById('modal');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  overlay.classList.add('open');
+
+  if (type === 'newsDetail') {
+    const n = id ? DB.news.find(x => x.id === id) : null;
+    if (n) {
+      title.textContent = 'INTELLIGENCE ARTICLE';
+      body.innerHTML = `
+        <div style="margin-bottom:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="tag tag-${n.category.toLowerCase()}">${n.category.toUpperCase()}</span>
+          <span class="tag" style="font-size:8px;padding:2px 6px;border-radius:2px;color:var(--${n.risk==='high'?'red':n.risk==='medium'?'amber':'green'});border:1px solid var(--${n.risk==='high'?'red':n.risk==='medium'?'amber':'green'})">${n.risk.toUpperCase()} RISK</span>
+          <span style="font-family:var(--font-mono);font-size:9px;color:var(--ice)">${n.source}</span>
+          <span style="font-family:var(--font-mono);font-size:9px;color:var(--text-3);margin-left:auto">${n.time} · ${n.location}</span>
+        </div>
+        <div style="font-family:var(--font-ui);font-size:15px;font-weight:600;color:var(--text-0);line-height:1.4;margin-bottom:12px">${n.title}</div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--green);padding:12px;border-radius:var(--radius);margin-bottom:12px">
+          <div style="font-family:var(--font-mono);font-size:9px;color:var(--green);letter-spacing:2px;margin-bottom:6px">◈ AI SUMMARY</div>
+          <div style="font-family:var(--font-ui);font-size:12px;color:var(--text-1);line-height:1.7">${n.summary}</div>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-3);margin-bottom:8px;letter-spacing:2px">DETECTED KEYWORDS</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px">
+          ${n.keywords.map(k => `<span style="font-family:var(--font-mono);font-size:9px;padding:3px 8px;background:var(--green-ghost);border:1px solid var(--green-dim);color:var(--green);border-radius:2px">${k}</span>`).join('')}
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" onclick="closeModal()">CLOSE</button>
+          <button class="btn btn-ghost" onclick="closeModal();showFlash('Article added to watchlist.')">+ WATCHLIST</button>
+        </div>
+      `;
+    }
+  }
+
+  if (type === 'addSource') {
+    title.textContent = '+ ADD NEWS SOURCE';
+    body.innerHTML = `
+      <div class="form-group"><label class="form-label">SOURCE NAME</label><input class="form-input" id="ns-name" placeholder="e.g. Liberia Herald"></div>
+      <div class="form-group"><label class="form-label">URL / RSS FEED</label><input class="form-input" id="ns-url" placeholder="https://…"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">TYPE</label><select class="form-select" id="ns-type"><option>RSS</option><option>Scraper</option><option>Gov</option><option>Social</option><option>API</option></select></div>
+        <div class="form-group"><label class="form-label">COUNTRY</label><select class="form-select" id="ns-country"><option>Liberia</option><option>Regional</option><option>Africa</option><option>International</option></select></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-primary" onclick="addNewSource()">+ ADD SOURCE</button>
+        <button class="btn btn-ghost" onclick="closeModal()">CANCEL</button>
+      </div>
+    `;
+  }
+
+  if (type === 'newAlert') {
+    title.textContent = '+ NEW ALERT RULE';
+    body.innerHTML = `
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">KEYWORD / PHRASE</label><input class="form-input" id="ar-keyword" placeholder="e.g. protest"></div>
+        <div class="form-group"><label class="form-label">ALERT LEVEL</label><select class="form-select" id="ar-level"><option>low</option><option>medium</option><option value="high" selected>high</option><option>critical</option></select></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-primary" onclick="addAlertRule()">+ ADD RULE</button>
+        <button class="btn btn-ghost" onclick="closeModal()">CANCEL</button>
+      </div>
+    `;
+  }
+
+  if (type === 'viberBroadcast') {
+    title.textContent = '📢 BROADCAST MESSAGE';
+    body.innerHTML = `
+      <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-3);margin-bottom:12px">Send message to all 1,247 Viber subscribers</div>
+      <div class="form-group"><label class="form-label">MESSAGE</label><textarea class="form-textarea" id="bc-msg" placeholder="Enter broadcast message…"></textarea></div>
+      <div class="form-group"><label class="form-label">AUDIENCE</label><select class="form-select" id="bc-audience"><option>ALL SUBSCRIBERS</option><option>SECURITY ALERTS</option><option>NEWS UPDATES</option></select></div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-primary" onclick="sendBroadcast()">📢 SEND BROADCAST</button>
+        <button class="btn btn-ghost" onclick="closeModal()">CANCEL</button>
+      </div>
+    `;
+  }
+
+  if (type === 'addPolitician') {
+    title.textContent = '+ TRACK POLITICIAN';
+    body.innerHTML = `
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">FULL NAME</label><input class="form-input" id="pol-name"></div>
+        <div class="form-group"><label class="form-label">PARTY</label><input class="form-input" id="pol-party"></div>
+      </div>
+      <div class="form-group"><label class="form-label">ROLE / POSITION</label><input class="form-input" id="pol-role"></div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-primary" onclick="addPolitician()">+ ADD</button>
+        <button class="btn btn-ghost" onclick="closeModal()">CANCEL</button>
+      </div>
+    `;
+  }
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function addNewSource() {
+  const name = document.getElementById('ns-name').value.trim();
+  const url = document.getElementById('ns-url').value.trim();
+  const type = document.getElementById('ns-type').value;
+  const country = document.getElementById('ns-country').value;
+  if (!name || !url) { alert('Please fill in name and URL.'); return; }
+  const id = DB.sources.length + 1;
+  DB.sources.push({ id, name, type, country, url, articles: 0, lastFetch: 'never', active: true });
+  closeModal();
+  renderAdminSources();
+  renderSourceHealth();
+  showFlash(`Source "${name}" added and monitoring started.`);
+}
+
+function addAlertRule() {
+  const keyword = document.getElementById('ar-keyword').value.trim();
+  const level = document.getElementById('ar-level').value;
+  if (!keyword) { alert('Enter a keyword.'); return; }
+  DB.alertRules.push({ keyword, level, active: true, hits: 0 });
+  closeModal();
+  renderAlertRules();
+  showFlash(`Alert rule for "${keyword}" added at ${level.toUpperCase()} level.`);
+}
+
+function addPolitician() {
+  const name = document.getElementById('pol-name').value.trim();
+  const party = document.getElementById('pol-party').value.trim();
+  const role = document.getElementById('pol-role').value.trim();
+  if (!name) { alert('Enter a name.'); return; }
+  DB.politicians.push({ name, role, party, mentions: 0, trend: '+0', risk: 'low' });
+  closeModal();
+  renderAdminPoliticians();
+  showFlash(`Now tracking: ${name}`);
+}
+
+function sendBroadcast() {
+  closeModal();
+  showFlash('📢 Broadcast sent to 1,247 Viber subscribers.', 'normal');
+}
+
+// ===== TOAST NOTIFICATIONS =====
+function showFlash(text, type = 'normal') {
+  const container = document.getElementById('toasts');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = text;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s';
+    setTimeout(() => container.removeChild(toast), 300);
+  }, 4500);
+}
+
+// ===== LIVE SIMULATION =====
+function liveUpdate() {
+  // Slightly vary risk score
+  const delta = (Math.random() - 0.5) * 6;
+  DB.riskScore = Math.max(10, Math.min(90, DB.riskScore + delta));
+  const score = Math.round(DB.riskScore);
+  // Update gauge
+  const gaugeEl = document.getElementById('gaugeFill');
+  const numEl = document.getElementById('gaugeNum');
+  if (gaugeEl) {
+    const circumference = 220;
+    const offset = circumference - (score / 100) * circumference;
+    gaugeEl.style.strokeDashoffset = offset;
+    if (score > 70) gaugeEl.style.stroke = '#ff2b4e';
+    else if (score > 50) gaugeEl.style.stroke = '#ff9500';
+    else gaugeEl.style.stroke = '#00e572';
+  }
+  if (numEl) numEl.textContent = score;
+  const badge = document.getElementById('globalRiskBadge');
+  if (badge) {
+    const level = score > 70 ? 'HIGH' : score > 50 ? 'MEDIUM' : 'LOW';
+    badge.textContent = `RISK: ${level}`;
+    badge.className = `risk-badge ${level.toLowerCase()}`;
+  }
+}
+
+// ===== LOGIN ENTER KEY =====
+document.addEventListener('keypress', e => {
+  if (e.key === 'Enter') {
+    if (document.getElementById('loginScreen').style.display !== 'none') doLogin();
+    if (currentView === 'brief' || currentView === 'viber') {
+      const aiInp = document.getElementById('aiInput');
+      if (document.activeElement === aiInp) sendAI();
+    }
+  }
+});
+
+// Start
+window.addEventListener('load', () => {
+  document.getElementById('mainApp').style.display = 'grid';
+  init();
+  activateView('dash');
+  setTimeout(initCharts, 300);
+});
+</script>
+</body>
+</html>
